@@ -461,9 +461,9 @@
       return { ok: false, error };
     }
 
-    if (!data || !data.state_json) {
-      cloudRevision = 0;
-      syncReady = true; // Permite crear obras nuevas directamente en la nube vacía
+    if (!data || !data.state_json || !Array.isArray(data.state_json.projects) || data.state_json.projects.length === 0) {
+      cloudRevision = (data && Number(data.revision)) ? Number(data.revision) : 0;
+      syncReady = true; // Permite crear obras nuevas o inicializar desde respaldo JSON
       toggleFirstSyncBanner(true);
       updateCloudHeaderUI('empty_cloud');
       return { ok: true, empty: true };
@@ -511,6 +511,11 @@
       if (!snapshot || !Array.isArray(snapshot.projects)) {
         isSyncing = false;
         return { ok: false };
+      }
+      // No guardar automáticamente un estado vacío sobre una nube todavía vacía
+      if (!force && cloudRevision === 0 && snapshot.projects.length === 0) {
+        isSyncing = false;
+        return { ok: false, skippedEmpty: true };
       }
 
       const dehydrated = await dehydrateStateForCloud(snapshot, null, false);
