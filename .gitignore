@@ -1,0 +1,15 @@
+# Excluir datos privados, respaldos, planillas y entornos
+*.json
+*.xlsx
+*.xls
+*.csv
+*.pdf
+.env
+.env.*
+croquis_data.js
+etapa2_2026_data.js
+RELEVAMIENTO_APP_CERTIFICACION.md
+scratch/
+*.ps1
+*.py
+*.log

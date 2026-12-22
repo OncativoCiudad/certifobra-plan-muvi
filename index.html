@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Favicon & Bookmark Icons (Municipalidad de Oncativo) -->
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="shortcut icon" type="image/png" href="./favicon.png">
+  <link rel="apple-touch-icon" href="./favicon.png">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- html2pdf.js for PDF Generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  
+  <!-- XLSX Library for Excel Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./styles.css">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985',
+              800: '#0c4a6e',
+              900: '#0f172a',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            heading: ['Montserrat', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col font-sans">
+
+  <!-- TOP NAVBAR -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40 no-print">
+    <div class="max-w-[1440px] mx-auto px-3 py-2 flex flex-wrap xl:flex-nowrap justify-between items-center gap-2">
+      <!-- Left: Logo + Title + Subtitle -->
+      <div class="flex items-center gap-2 shrink-0 min-w-0">
+        <img src="./logo_oncativo.png" class="logo-oncativo-img h-9 w-auto object-contain shrink-0" alt="Municipalidad de Oncativo" />
+        <div class="min-w-0">
+          <h1 class="font-heading font-bold text-[15px] tracking-tight leading-tight whitespace-nowrap">Certificados PLAN MUVI</h1>
+          <p class="text-[10.5px] text-amber-300 leading-tight whitespace-nowrap">Municipalidad de Oncativo | Secretaría de Infraestructura y Ambiente</p>
+        </div>
+      </div>
+
+      <!-- Center: Primary Navigation (Inicio / Certificación / Historial) -->
+      <nav id="mainPrimaryNav" aria-label="Navegación principal" class="flex items-center gap-0.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 shadow-inner shrink-0">
+        <button type="button" id="nav-inicio" onclick="switchMainSection('inicio')" class="main-nav-btn text-xs font-bold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap bg-amber-600 text-white shadow">
+          <i class="fa-solid fa-house"></i> Inicio
+        </button>
+        <button type="button" id="nav-certificacion" onclick="switchMainSection('certificacion')" class="main-nav-btn text-xs font-bold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/80">
+          <i class="fa-solid fa-file-contract"></i> Certificación
+        </button>
+        <button type="button" id="nav-historial" onclick="switchMainSection('historial')" class="main-nav-btn text-xs font-bold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/80">
+          <i class="fa-solid fa-clock-rotate-left"></i> Historial
+        </button>
+      </nav>
+
+      <!-- Right: Action buttons in header -->
+      <div class="flex items-center gap-1.5 flex-wrap xl:flex-nowrap shrink-0">
+        <!-- Live Auto-Save Status Badge -->
+        <div id="saveStatusIndicator" class="hidden sm:flex items-center gap-1 bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[11px] px-2 py-1.5 rounded-lg font-medium shadow-inner whitespace-nowrap" title="Todos tus avances y certificados están guardados automáticamente en este navegador">
+          <i class="fa-solid fa-circle-check text-emerald-400"></i>
+          <span id="saveStatusText">Guardado</span>
+        </div>
+
+        <button onclick="exportBackupJSON()" class="btn-sm bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 hover:text-white text-xs font-semibold px-2 py-1.5 rounded-lg transition flex items-center gap-1 shadow-sm whitespace-nowrap" title="Descargar copia de seguridad JSON completa en tu computadora">
+          <i class="fa-solid fa-floppy-disk text-amber-400"></i> Copia Respaldo
+        </button>
+
+        <button onclick="openNewWorkModal()" class="btn-sm bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 shadow whitespace-nowrap">
+          <i class="fa-solid fa-plus-circle"></i> Nueva obra
+        </button>
+        <button onclick="openProjectManagerModal()" class="btn-sm bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-2 py-1.5 rounded-lg transition flex items-center gap-1 whitespace-nowrap">
+          <i class="fa-solid fa-folder-open"></i> Obras (<span id="projectCountBadge">0</span>)
+        </button>
+        <div class="h-4 w-px bg-slate-700 hidden sm:block"></div>
+        <button onclick="triggerImportBackupJSON()" class="text-slate-300 hover:text-white text-xs p-1.5 rounded hover:bg-slate-800 transition shrink-0" title="Importar o restaurar Backup JSON">
+          <i class="fa-solid fa-upload"></i>
+        </button>
+        <input type="file" id="importJsonInput" class="hidden" accept=".json" onchange="importBackupJSON(event)">
+
+        <!-- Menú compacto de Cuenta y Nube (Supabase) -->
+        <div id="cloudAccountMenuWrap" class="relative shrink-0">
+          <button type="button" id="btnCloudAccountMenu" onclick="window.certifObraCloud && window.certifObraCloud.toggleAccountDropdown()" class="hidden btn-sm bg-slate-800 hover:bg-slate-700 border border-sky-500/40 text-sky-300 hover:text-white text-xs font-bold px-2 py-1.5 rounded-lg transition flex items-center gap-1 shadow-sm whitespace-nowrap" title="Cuenta y sincronización en la nube">
+            <i class="fa-solid fa-user-shield text-sky-400"></i>
+            <i class="fa-solid fa-caret-down text-[10px] text-slate-400"></i>
+          </button>
+          <div id="cloudAccountDropdown" class="hidden absolute right-0 mt-2 w-72 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 p-3 space-y-2.5 z-50">
+            <div class="border-b border-slate-100 pb-2">
+              <div id="cloudMenuUserEmail" class="text-xs font-extrabold text-slate-900 truncate">—</div>
+              <div class="flex items-center justify-between gap-2 mt-0.5">
+                <span id="cloudMenuUserRole" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">Usuario</span>
+                <span id="cloudMenuSyncStatus" class="text-[10px] text-slate-500 text-right">Conectado</span>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <button type="button" onclick="window.certifObraCloud.closeAccountDropdown(); window.certifObraCloud.pullNow();" class="w-full text-left text-xs font-semibold px-2.5 py-1.5 rounded-lg hover:bg-slate-100 text-slate-700 flex items-center gap-2 transition">
+                <i class="fa-solid fa-arrows-rotate text-sky-600 w-4"></i> Actualizar desde la nube
+              </button>
+              <button type="button" id="btnOpenCloudImportMenu" onclick="window.certifObraCloud.openImportModal()" class="hidden w-full text-left text-xs font-semibold px-2.5 py-1.5 rounded-lg hover:bg-emerald-50 text-emerald-900 flex items-center gap-2 transition">
+                <i class="fa-solid fa-cloud-arrow-up text-emerald-600 w-4"></i> Inicializar / Importar JSON a la nube
+              </button>
+              <button type="button" id="btnOpenCloudTeamModal" onclick="window.certifObraCloud.openTeamModal()" class="hidden w-full text-left text-xs font-semibold px-2.5 py-1.5 rounded-lg hover:bg-amber-50 text-amber-900 flex items-center gap-2 transition">
+                <i class="fa-solid fa-users-gear text-amber-600 w-4"></i> Equipo / Usuarios autorizados
+              </button>
+              <button type="button" onclick="window.certifObraCloud.signOut()" class="w-full text-left text-xs font-bold px-2.5 py-1.5 rounded-lg hover:bg-rose-50 text-rose-700 flex items-center gap-2 transition border-t border-slate-100 pt-2 mt-1">
+                <i class="fa-solid fa-right-from-bracket text-rose-600 w-4"></i> Cerrar sesión
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 space-y-5">
+
+    <!-- INDICADOR DE ESPACIO AISLADO (SOLO SI SE ABRE CON ?workspace=...) -->
+    <div id="cloudWorkspaceBadge" class="hidden bg-purple-50 border border-purple-300 text-purple-900 text-xs font-bold px-3.5 py-2 rounded-xl no-print"></div>
+
+    <!-- BANNER DE INICIALIZACIÓN EN LA NUBE (SOLO PARA ADMIN CUANDO LA BASE ESTÁ VACÍA) -->
+    <div id="cloudFirstSyncBanner" class="hidden bg-sky-50 border border-sky-300 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 no-print">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-sky-600 text-white flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+        </div>
+        <div class="space-y-0.5">
+          <div class="font-heading font-bold text-sky-950 text-sm">Base en la nube lista para inicializar (CertifObra-PlanMUVI)</div>
+          <p class="text-xs text-sky-900/85">
+            El espacio en Supabase todavía no tiene obras cargadas. Seleccioná tu <strong>respaldo JSON local de 2026</strong> para revisar la vista previa y subir fichas, etapas, certificados y croquis a la nube, o creá una obra nueva.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap shrink-0">
+        <button type="button" id="btnOpenCloudJsonImport" onclick="window.certifObraCloud && window.certifObraCloud.openImportModal()" class="btn-sm bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold px-4 py-2 rounded-lg transition shadow inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i class="fa-solid fa-cloud-arrow-up"></i> Inicializar desde respaldo JSON
+        </button>
+        <button type="button" onclick="openNewWorkModal()" class="btn-sm bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold px-3.5 py-2 rounded-lg transition inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i class="fa-solid fa-plus-circle text-amber-600"></i> + Nueva obra
+        </button>
+      </div>
+    </div>
+
+    <!-- BARRA DE SELECCIÓN DE CERTIFICACIÓN (SOLO VISIBLE EN CERTIFICACIÓN): AÑO → ETAPA → ALBAÑIL → CERTIFICADO -->
+    <div id="certSelectionBar" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4 no-print space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        
+        <!-- 1. AÑO + AGREGAR AÑO -->
+        <div class="lg:col-span-3">
+          <label for="certYearSelect" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 flex items-center gap-1">
+            <i class="fa-solid fa-calendar text-amber-600"></i> Año
+          </label>
+          <div class="flex gap-1.5 items-center">
+            <select id="certYearSelect" onchange="onCertYearChange(this.value)" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-sm font-bold rounded-lg p-2 focus:ring-2 focus:ring-amber-500">
+              <!-- Dynamic years -->
+            </select>
+            <button type="button" id="btnAddYear" onclick="openAddYearModal()" class="btn-sm bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-2.5 py-2 rounded-lg transition flex items-center gap-1 shadow whitespace-nowrap shrink-0" title="Registrar un nuevo año de tanda">
+              <i class="fa-solid fa-plus"></i> Agregar año
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. ETAPA -->
+        <div class="lg:col-span-2">
+          <label for="certStageSelect" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 flex items-center justify-between gap-1">
+            <span class="flex items-center gap-1"><i class="fa-solid fa-layer-group text-emerald-600"></i> Etapa</span>
+            <span id="badgeStageStatus" class="text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">1/2</span>
+          </label>
+          <select id="certStageSelect" onchange="onCertStageChange(this.value)" class="w-full bg-emerald-50/60 border border-emerald-300 text-slate-900 text-sm font-bold rounded-lg p-2 focus:ring-2 focus:ring-emerald-500">
+            <option value="etapa2">Etapa 2</option>
+            <option value="etapa3">Etapa 3</option>
+          </select>
+        </div>
+
+        <!-- 3. ALBAÑIL / OBRA -->
+        <div class="lg:col-span-3">
+          <label for="projectSelect" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 flex items-center justify-between gap-1">
+            <span class="flex items-center gap-1"><i class="fa-solid fa-user-gear text-amber-600"></i> Albañil</span>
+            <span id="badgeMatchingWorksCount" class="text-[10px] text-slate-500 font-semibold bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">0 obras</span>
+          </label>
+          <select id="projectSelect" onchange="onCertProjectChange(this.value)" class="w-full bg-amber-50/60 border border-amber-300 text-slate-900 text-sm font-bold rounded-lg p-2 focus:ring-2 focus:ring-amber-500 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200">
+            <!-- Dynamic options filtered by Año + Etapa -->
+          </select>
+        </div>
+
+        <!-- 4. CERTIFICADO + NUEVA ACTA -->
+        <div class="lg:col-span-4">
+          <label for="certSelect" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1 flex items-center justify-between">
+            <span class="flex items-center gap-1"><i class="fa-solid fa-hashtag text-sky-600"></i> Certificado</span>
+            <span id="badgeTotalCerts" class="text-[10px] text-slate-500 font-semibold bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">8 actas</span>
+          </label>
+          <div class="flex gap-1.5 items-center">
+            <select id="certSelect" onchange="selectCert(this.value)" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-sm font-bold rounded-lg p-2 focus:ring-2 focus:ring-sky-500 disabled:bg-slate-100 disabled:text-slate-400">
+              <!-- Dynamic cert numbers -->
+            </select>
+            <button type="button" id="btnAddNewCert" onclick="addNewCert()" class="btn-sm bg-amber-600 hover:bg-amber-700 disabled:opacity-45 disabled:pointer-events-none text-white font-extrabold text-xs px-2.5 py-2 rounded-lg transition flex items-center gap-1 shadow whitespace-nowrap" title="Habilitar una nueva Acta / Certificado para esta etapa (ej: N° 9, 10...)">
+              <i class="fa-solid fa-plus"></i> Nueva Acta
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Acciones de Certificación (Accesos + Descargas PDF) -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btnOpenMontosCert" onclick="openMontosConfigFromInicio()" class="btn-sm bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm whitespace-nowrap" title="Configurar montos por año y etapa (2026, 2027...)">
+            <i class="fa-solid fa-coins text-amber-300"></i> Montos por Año
+          </button>
+          <span id="certActiveSummaryChip" class="text-xs text-slate-500 font-medium inline-flex items-center gap-1.5 ml-1">
+            <!-- Dynamic work/stage summary -->
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btnExportPdfCert" onclick="exportSingleTabPDF('cert')" class="bg-sky-600 hover:bg-sky-700 disabled:opacity-45 disabled:pointer-events-none text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow" title="Descargar PDF Certificado (Vertical A4)">
+            <i class="fa-solid fa-file-pdf"></i> PDF Certificado
+          </button>
+          <button type="button" id="btnExportPdfViv1" onclick="exportSingleTabPDF('v1')" class="bg-sky-700 hover:bg-sky-800 disabled:opacity-45 disabled:pointer-events-none text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow" title="Descargar PDF Acta Viv 1 (Horizontal A4)">
+            <i class="fa-solid fa-file-pdf"></i> PDF Acta Viv 1
+          </button>
+          <button type="button" id="btnExportPdfViv2" onclick="exportSingleTabPDF('v2')" class="bg-sky-700 hover:bg-sky-800 disabled:opacity-45 disabled:pointer-events-none text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow" title="Descargar PDF Acta Viv 2 (Horizontal A4)">
+            <i class="fa-solid fa-file-pdf"></i> PDF Acta Viv 2
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ESTADO VACÍO EN CERTIFICACIÓN (CUANDO AÑO + ETAPA NO TIENEN OBRAS) -->
+    <div id="certEmptyStateBanner" class="hidden bg-white rounded-xl shadow-sm border border-amber-200 p-6 md:p-8 text-center space-y-4 no-print">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-100 text-amber-700 text-xl">
+        <i class="fa-solid fa-folder-open"></i>
+      </div>
+      <div class="space-y-1">
+        <h3 id="certEmptyStateTitle" class="font-heading font-bold text-slate-800 text-base">Todavía no hay obras para esta etapa</h3>
+        <p id="certEmptyStateDetail" class="text-xs text-slate-500 max-w-lg mx-auto">
+          Podés dar de alta una nueva obra para este año y etapa, o cambiar la selección en los desplegables superiores.
+        </p>
+      </div>
+      <div class="flex justify-center gap-2 flex-wrap">
+        <button type="button" id="btnEmptyStateNewWork" onclick="openNewWorkModal()" class="btn-sm bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition shadow inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-plus-circle"></i> + Nueva obra
+        </button>
+        <button type="button" onclick="switchMainSection('inicio')" class="btn-sm bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-4 py-2 rounded-lg transition inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-house"></i> Volver a Inicio
+        </button>
+      </div>
+
+      <!-- Fichas existentes del mismo año a las que les falta esta etapa -->
+      <div id="certEmptyEligibleFichasBox" class="hidden max-w-2xl mx-auto text-left bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-2.5">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-layer-group text-emerald-600"></i>
+          <div>
+            <h4 id="certEmptyEligibleTitle" class="font-bold text-xs text-emerald-900">Obras ya creadas en este año sin esta etapa</h4>
+            <p class="text-[11px] text-emerald-800">Agregá esta etapa a la ficha existente para reutilizar viviendas, manzana, lote y croquis general sin duplicar viviendas.</p>
+          </div>
+        </div>
+        <div id="certEmptyEligibleList" class="space-y-2">
+          <!-- Dynamic cards -->
+        </div>
+      </div>
+    </div>
+
+    <!-- BANNER DE PASO DE ETAPA 2 COMPLETA A ETAPA 3 -->
+    <div id="etapa2CompleteBanner" class="hidden rounded-xl shadow-sm border p-3.5 sm:px-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 no-print bg-emerald-50 border-emerald-300">
+      <div class="flex items-start sm:items-center gap-3">
+        <div id="etapa2CompleteIcon" class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i class="fa-solid fa-circle-check text-base"></i>
+        </div>
+        <div class="space-y-0.5">
+          <div id="etapa2CompleteTitle" class="font-heading font-bold text-emerald-950 text-sm">
+            Etapa 2 completa (100%) — Lista para pasar a Etapa 3
+          </div>
+          <p id="etapa2CompleteSubtitle" class="text-xs text-emerald-900/85">
+            Creá Etapa 3 dentro de esta misma ficha reutilizando año, viviendas, manzana, lotes y croquis general, sin arrastrar avances ni importes de Etapa 2.
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btnPrepareStage3" onclick="openAddStageModal(null, 'etapa3')" class="hidden btn-sm bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2 rounded-lg transition shadow inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i class="fa-solid fa-forward-step"></i> Preparar Etapa 3
+        </button>
+        <button type="button" id="btnOpenExistingStage3" onclick="openExistingStage3ForCurrentProject()" class="hidden btn-sm bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold px-4 py-2 rounded-lg transition shadow inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir Etapa 3
+        </button>
+      </div>
+    </div>
+
+    <!-- SUB-PESTAÑAS DENTRO DE CERTIFICACIÓN (SOLO VISIBLE EN CERTIFICACIÓN CON OBRA ACTIVA) -->
+    <div id="editorTabs" class="hidden flex flex-wrap border-b border-slate-200 no-print gap-1">
+      <button onclick="switchTab('vivienda1')" id="tab-vivienda1" class="tab-btn active font-bold text-sm px-4 py-2.5 border-b-2 transition">
+        <i class="fa-solid fa-pen-to-square mr-1.5 text-sky-600"></i> Avances: <span id="tabLabelViv1">Vivienda 1</span>
+      </button>
+      <button onclick="switchTab('vivienda2')" id="tab-vivienda2" class="tab-btn font-bold text-sm px-4 py-2.5 border-b-2 transition">
+        <i class="fa-solid fa-pen-to-square mr-1.5 text-sky-600"></i> Avances: <span id="tabLabelViv2">Vivienda 2</span>
+      </button>
+      <button onclick="switchTab('certificado')" id="tab-certificado" class="tab-btn font-bold text-sm px-4 py-2.5 border-b-2 transition text-amber-700">
+        <i class="fa-solid fa-file-contract mr-1.5 text-amber-600"></i> Certificado de Obra (Unificado)
+      </button>
+      <button onclick="switchTab('datos')" id="tab-datos" class="tab-btn font-bold text-sm px-4 py-2.5 border-b-2 transition">
+        <i class="fa-solid fa-sliders mr-1.5 text-slate-500"></i> Ajustes / Datos Fijos
+      </button>
+    </div>
+
+    <!-- SECCIÓN 1: DATOS Y AJUSTES -->
+    <div id="section-datos" class="editor-section bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6 no-print hidden">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b pb-3">
+        <div>
+          <h2 class="font-heading font-bold text-slate-800 text-lg flex items-center gap-2">
+            <i class="fa-solid fa-city text-amber-500"></i> Valores de la Ficha, Etapa Activa y Montos Anuales
+          </h2>
+          <p id="datosSubtitle" class="text-xs text-slate-500">Municipalidad de Oncativo | Plan MUVI — Gestión de Ficha y Etapa</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btnAddStageInDatos" onclick="openAddStageModal()" class="btn-sm bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shadow hidden flex items-center gap-1.5">
+            <i class="fa-solid fa-layer-group"></i> <span id="btnAddStageInDatosLabel">Agregar otra etapa</span>
+          </button>
+          <button type="button" id="btnDeleteWorkInDatos" onclick="openDeleteCurrentProjectModal()" class="btn-sm bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5" title="Eliminar esta obra y todas sus etapas, actas y certificados">
+            <i class="fa-solid fa-trash-can"></i> Eliminar obra
+          </button>
+        </div>
+      </div>
+
+      <!-- Aviso si la etapa actual tiene monto pendiente -->
+      <div id="pendingBudgetBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-3.5 text-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-triangle-exclamation text-amber-600 text-base"></i>
+          <div>
+            <strong class="font-bold">Presupuesto pendiente de definir para esta etapa.</strong>
+            <span class="block text-amber-800">Podés cargar el monto en el panel de Montos por Año y Etapa (abajo) o ingresarlo directamente en esta ficha.</span>
+          </div>
+        </div>
+        <button type="button" onclick="applyConfiguredBudgetToCurrentStage()" id="btnApplyConfiguredBudget" class="hidden btn-sm bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shadow whitespace-nowrap">
+          Aplicar monto configurado del año
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <label class="input-label">Municipalidad</label>
+          <input type="text" id="input-municipalidad" value="MUNICIPALIDAD DE ONCATIVO" class="input-field font-semibold" oninput="updateProjectData()">
+        </div>
+        <div>
+          <label class="input-label">Secretaría / Área</label>
+          <input type="text" id="input-secretaria" value="SECRETARIA DE INFRAESTRUCTURA Y AMBIENTE" class="input-field font-semibold" oninput="updateProjectData()">
+        </div>
+        <div>
+          <label class="input-label">Nombre de la Obra (Ficha)</label>
+          <input type="text" id="input-nombreObra" value="PLAN MUVI / ETAPA 3" class="input-field font-semibold" oninput="updateProjectData()">
+        </div>
+
+        <div>
+          <label class="input-label flex items-center justify-between">
+            <span>Año de la Tanda</span>
+            <span id="badgeAnioTandaStatus" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">Sin asignar</span>
+          </label>
+          <input type="number" id="input-anioTanda" min="2020" max="2050" step="1" placeholder="Sin asignar (ej: 2026 o 2027)" class="input-field font-bold text-slate-900" onchange="updateProjectData()">
+        </div>
+        <div>
+          <label class="input-label">Contratista / Albañil (de esta Etapa)</label>
+          <input type="text" id="input-contratista" value="" placeholder="Nombre del albañil / contratista" class="input-field font-bold text-amber-900" oninput="updateProjectData()">
+        </div>
+        <div>
+          <label class="input-label">Etapa Activa</label>
+          <input type="text" id="input-etapa" value="ETAPA 3" class="input-field font-semibold bg-slate-50" oninput="updateProjectData()">
+        </div>
+
+        <div>
+          <label class="input-label">Fecha del Certificado / Medición</label>
+          <input type="date" id="input-fecha" class="input-field font-semibold" onchange="updateProjectData()">
+        </div>
+        <div>
+          <label class="input-label font-bold text-amber-900 flex items-center gap-1">
+            <i class="fa-solid fa-coins text-amber-600"></i> <span id="label-montoTotalEtapa">Monto Total Etapa 3 ($)</span>
+          </label>
+          <input type="number" step="any" id="input-montoTotalEtapa" placeholder="Pendiente" class="input-field font-extrabold bg-amber-50/80 border-amber-300 text-slate-900" oninput="updateBudgetFromTotalEtapa()">
+        </div>
+        <div>
+          <label class="input-label font-bold text-sky-900 flex items-center gap-1">
+            <i class="fa-solid fa-house text-sky-600"></i> Monto Por Vivienda ($)
+          </label>
+          <input type="number" step="any" id="input-montoPorVivienda" placeholder="Pendiente" class="input-field font-extrabold bg-sky-50/80 border-sky-300 text-slate-900" oninput="updateBudgetFromMontoVivienda()">
+        </div>
+
+        <div>
+          <label class="input-label">Monto por Unidad ($/m²)</label>
+          <input type="number" step="any" id="input-montoPorM2" value="214000" class="input-field font-bold" oninput="updateProjectData()">
+        </div>
+        <div>
+          <label class="input-label">Unidades Totales (m²)</label>
+          <input type="number" step="any" id="input-unidadesTotalesM2" value="96" class="input-field font-bold" oninput="updateProjectData()">
+        </div>
+        <div>
+          <label class="input-label">Fondo de Reparo (% Retención)</label>
+          <input type="number" step="0.1" id="input-fondoReparoPct" value="5" class="input-field font-bold" oninput="updateProjectData()">
+        </div>
+      </div>
+
+      <div class="border-t pt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Vivienda 1 Settings -->
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-house-chimney text-sky-600"></i> Vivienda N° 1 (Ficha compartida entre etapas)
+          </h3>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="input-label text-[11px]">N° / Nombre</label>
+              <input type="text" id="input-v1Numero" placeholder="Ej: 1 o CASA RIFA" class="input-field text-xs font-semibold" oninput="syncViviendaMetaFromFields('v1')">
+            </div>
+            <div>
+              <label class="input-label text-[11px]">Manzana</label>
+              <input type="text" id="input-v1Manzana" placeholder="Ej: 191" class="input-field text-xs font-semibold" oninput="syncViviendaMetaFromFields('v1')">
+            </div>
+            <div>
+              <label class="input-label text-[11px]">Lote</label>
+              <input type="text" id="input-v1Lote" placeholder="Ej: 110" class="input-field text-xs font-semibold" oninput="syncViviendaMetaFromFields('v1')">
+            </div>
+          </div>
+          <div>
+            <label class="input-label">Identificación Vivienda 1 (en actas y certificados)</label>
+            <input type="text" id="input-v1Nombre" value="VIVIENDA 1" class="input-field font-semibold" oninput="updateProjectData()">
+          </div>
+        </div>
+
+        <!-- Vivienda 2 Settings -->
+        <div id="v2SettingsBox" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-house-chimney text-sky-600"></i> Vivienda N° 2 (Ficha compartida entre etapas)
+          </h3>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="input-label text-[11px]">N° / Nombre</label>
+              <input type="text" id="input-v2Numero" placeholder="Ej: 2" class="input-field text-xs font-semibold" oninput="syncViviendaMetaFromFields('v2')">
+            </div>
+            <div>
+              <label class="input-label text-[11px]">Manzana</label>
+              <input type="text" id="input-v2Manzana" placeholder="Ej: 191" class="input-field text-xs font-semibold" oninput="syncViviendaMetaFromFields('v2')">
+            </div>
+            <div>
+              <label class="input-label text-[11px]">Lote</label>
+              <input type="text" id="input-v2Lote" placeholder="Ej: 111" class="input-field text-xs font-semibold" oninput="syncViviendaMetaFromFields('v2')">
+            </div>
+          </div>
+          <div>
+            <label class="input-label">Identificación Vivienda 2 (en actas y certificados)</label>
+            <input type="text" id="input-v2Nombre" value="VIVIENDA 2" class="input-field font-semibold" oninput="updateProjectData()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Croquis Photo Uploader Cards: General de Ficha + Específico de Etapa/Acta -->
+      <div class="border-t pt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Croquis General de la Ficha -->
+        <div class="space-y-2 bg-sky-50/50 p-4 rounded-xl border border-sky-200">
+          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-map text-sky-600"></i> Croquis General de la Manzana (Compartido por Etapa 2 y 3)
+          </h3>
+          <p class="text-xs text-slate-500 font-sans">
+            Se reutiliza automáticamente al agregar la otra etapa y en todos los certificados sin croquis específico.
+          </p>
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 pt-1">
+            <div class="flex-1 w-full space-y-2">
+              <input type="file" id="input-croquisGeneralImg" accept="image/*" onchange="handleCroquisGeneralUpload(event)" class="input-field text-xs bg-white">
+              <button id="btnRemoveCroquisGeneral" onclick="removeCroquisGeneralImage()" class="btn-sm bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold px-3 py-1.5 rounded-lg transition hidden">
+                <i class="fa-solid fa-trash mr-1"></i> Quitar Croquis General
+              </button>
+            </div>
+            <div id="croquisGeneralPreviewBox" class="w-40 h-24 border border-slate-300 rounded bg-white flex items-center justify-center overflow-hidden relative shadow-sm shrink-0">
+              <span class="text-[11px] text-slate-400 font-semibold italic text-center p-2">Sin croquis general</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Croquis Específico de Etapa / Acta -->
+        <div class="space-y-2 bg-amber-50/60 p-4 rounded-xl border border-amber-200">
+          <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-map-location-dot text-amber-600"></i> Croquis Específico de Etapa / Acta Actual
+          </h3>
+          <p id="croquisStageScopeText" class="text-xs text-slate-500 font-sans">
+            Opcional: sobrescribe el croquis general para esta etapa o acta puntual, conservando los croquis históricos de cada acta.
+          </p>
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 pt-1">
+            <div class="flex-1 w-full space-y-2">
+              <input type="file" id="input-croquisImg" accept="image/*" onchange="handleCroquisImageUpload(event)" class="input-field text-xs bg-white">
+              <div class="flex gap-2 flex-wrap">
+                <button onclick="recoverCroquisFromOlderStorage(true)" class="btn-sm bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm" title="Buscar imágenes de croquis guardadas en versiones anteriores">
+                  <i class="fa-solid fa-rotate-left"></i> Recuperar Anteriores
+                </button>
+                <button id="btnRemoveCroquis" onclick="removeCroquisImage()" class="btn-sm bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition hidden">
+                  <i class="fa-solid fa-trash mr-1"></i> Quitar de esta Etapa/Acta
+                </button>
+              </div>
+            </div>
+            <div id="croquisPreviewBox" class="w-40 h-24 border border-slate-300 rounded bg-white flex items-center justify-center overflow-hidden relative shadow-sm shrink-0">
+              <span class="text-[11px] text-slate-400 font-semibold italic text-center p-2">Usa Croquis General / Auto</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gestión de Actas y Certificados Habilitados -->
+      <div class="border-t pt-4 space-y-3">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-layer-group text-sky-600"></i> Cantidad de Actas de Medición y Certificados (Etapa Activa)
+            </h3>
+            <p class="text-xs text-slate-500 font-sans">
+              Cada etapa se configura con 8 actas base. Si se extiende en el tiempo, podés habilitar más actas (9, 10, etc.) sin límite.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="settingsTotalCertsCount" class="font-extrabold text-slate-900 bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-lg text-xs">
+              8 Actas Habilitadas
+            </span>
+            <button type="button" onclick="addNewCert()" class="btn-sm bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow flex items-center gap-1.5" title="Habilitar una nueva acta de medición para esta etapa">
+              <i class="fa-solid fa-plus"></i> Añadir Acta
+            </button>
+            <button type="button" onclick="removeLastCert()" class="btn-sm bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5" title="Eliminar la última acta si fue creada por error">
+              <i class="fa-solid fa-minus"></i> Quitar Última
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumen Financiero Calculado -->
+      <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-sans">
+        <div>
+          <span id="label-calcMontoTotalEtapa" class="text-slate-500 block">Monto Total Etapa 3:</span>
+          <strong id="calcMontoTotalEtapa" class="text-base text-slate-900 font-bold">$ 20.972.000,00</strong>
+        </div>
+        <div>
+          <span id="label-calcMontoPorVivienda" class="text-slate-500 block">Monto Por Vivienda Etapa 3:</span>
+          <strong id="calcMontoPorVivienda" class="text-base text-slate-900 font-bold">$ 0,00</strong>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Fondo de Reparo:</span>
+          <strong id="calcFondoReparoDemo" class="text-base text-amber-700 font-bold">Configurado al 5%</strong>
+        </div>
+      </div>
+
+      <!-- CONFIGURACIÓN GLOBAL DE MONTOS POR AÑO Y ETAPA -->
+      <div id="panelMontosAnioEtapa" class="border-t pt-6 space-y-4">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div>
+            <h3 class="font-heading font-bold text-slate-800 text-base flex items-center gap-2">
+              <i class="fa-solid fa-calendar-check text-emerald-600"></i> Configuración de Montos por Año y Etapa (Por Vivienda)
+            </h3>
+            <p class="text-xs text-slate-500">
+              Se utiliza al dar de alta nuevas obras o etapas. Modificar montos de un año <strong>nunca altera</strong> certificaciones de otros años ni excepciones históricas existentes.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" id="inputNuevoAnioMontos" min="2024" max="2050" placeholder="Ej: 2028" class="input-field text-xs w-28 font-bold">
+            <button type="button" onclick="addAnioToMontosConfig()" class="btn-sm bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg transition whitespace-nowrap">
+              <i class="fa-solid fa-plus mr-1"></i> Agregar Año
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-xs text-left text-slate-700 border-collapse font-sans">
+            <thead class="bg-slate-800 text-white font-bold uppercase text-[11px]">
+              <tr>
+                <th class="p-2.5 text-center w-20">AÑO</th>
+                <th class="p-2.5">ETAPA 2 — MONTO POR VIVIENDA ($)</th>
+                <th class="p-2.5">ETAPA 3 — MONTO POR VIVIENDA ($)</th>
+                <th class="p-2.5 text-center">DUPLA E2 / E3</th>
+                <th class="p-2.5 text-center w-44">ACCIÓN</th>
+              </tr>
+            </thead>
+            <tbody id="montosAnioEtapaTableBody" class="divide-y divide-slate-200 bg-white font-semibold">
+              <!-- Dynamic year/stage budget rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SECCIÓN 2: CARGA DE AVANCES VIVIENDA 1 (EDITOR) -->
+    <div id="section-vivienda1" class="editor-section bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6 hidden">
+      <div class="flex justify-between items-center border-b pb-3 no-print">
+        <div>
+          <h2 class="font-heading font-bold text-slate-800 text-lg flex items-center gap-2">
+            <i class="fa-solid fa-pen-to-square text-sky-600"></i> Carga de Avances - <span id="v1SectionTitle">Vivienda 1</span>
+          </h2>
+          <p class="text-xs text-slate-500">Ingresá los % de avance en la columna resaltar en amarillo</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="exportSingleTabPDF('v1')" class="btn-sm bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow">
+            <i class="fa-solid fa-file-pdf mr-1"></i> Descargar PDF Acta 1
+          </button>
+          <button onclick="resetItemsIncidencias('v1')" class="text-slate-500 hover:text-slate-700 text-xs p-1.5 rounded hover:bg-slate-100" title="Restablecer Incidencias">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Incidencias
+          </button>
+        </div>
+      </div>
+
+      <!-- Matriz Editable Vivienda 1 -->
+      <div class="overflow-x-auto border border-slate-200 rounded-xl shadow-sm no-print">
+        <table class="w-full text-xs text-left text-slate-700 border-collapse font-sans">
+          <thead class="bg-slate-100 text-slate-800 font-bold uppercase text-[11px] border-b border-slate-300">
+            <tr>
+              <th scope="col" class="p-2 w-10 text-center border-r">ITEM</th>
+              <th scope="col" class="p-2 min-w-[200px] border-r">DETALLE</th>
+              <th scope="col" class="p-2 w-24 text-center border-r bg-amber-50">INCIDENCIA</th>
+              <th scope="col" id="v1TableColspanHeader" colspan="8" class="p-2 text-center border-r bg-slate-200">% AVANCE (CERTIFICADOS 1 A 8)</th>
+              <th scope="col" class="p-2 w-20 text-center border-r bg-sky-100 font-bold text-sky-900">% AVANCE ACTUAL</th>
+              <th scope="col" class="p-2 w-24 text-center border-r">% ACUM. ANTERIOR</th>
+              <th scope="col" class="p-2 w-20 text-center border-r font-extrabold text-slate-900">% AVANCE TOTAL</th>
+              <th scope="col" class="p-2 w-20 text-center text-slate-500">% FALTANTE</th>
+            </tr>
+            <tr id="v1TableSubheaderRow" class="bg-slate-200 text-slate-600 text-[10px] border-b border-slate-300 text-center font-bold">
+              <td colspan="3" class="border-r"></td>
+              <td class="p-1 border-r min-w-[44px]">1</td>
+              <td class="p-1 border-r min-w-[44px]">2</td>
+              <td class="p-1 border-r min-w-[44px]">3</td>
+              <td class="p-1 border-r min-w-[44px]">4</td>
+              <td class="p-1 border-r min-w-[44px]">5</td>
+              <td class="p-1 border-r min-w-[44px]">6</td>
+              <td class="p-1 border-r min-w-[44px]">7</td>
+              <td class="p-1 border-r min-w-[44px]">8</td>
+              <td colspan="4"></td>
+            </tr>
+          </thead>
+          <tbody id="v1TableBody" class="divide-y divide-slate-200 bg-white font-semibold">
+            <!-- Dynamic rows Vivienda 1 -->
+          </tbody>
+          <tfoot class="bg-slate-900 text-white font-bold text-xs">
+            <tr>
+              <td colspan="2" class="p-2.5 text-right uppercase tracking-wider">TOTAL <span id="v1TotalEtapaLabel">ETAPA 3</span>:</td>
+              <td id="v1TotalIncidencia" class="p-2.5 text-center text-amber-300 font-bold">100.00%</td>
+              <td id="v1FooterColspan" colspan="8" class="border-r border-slate-700"></td>
+              <td id="v1TotalAvanceActual" class="p-2.5 text-center bg-sky-800 text-white font-extrabold">4.60%</td>
+              <td id="v1TotalAcumAnterior" class="p-2.5 text-center font-bold">29.10%</td>
+              <td id="v1TotalAvanceTotal" class="p-2.5 text-center text-emerald-400 font-extrabold">33.70%</td>
+              <td id="v1TotalFaltante" class="p-2.5 text-center text-slate-300 font-bold">66.30%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- VISTA IMPRESIÓN ACTA MEDICIÓN VIVIENDA 1 (HOJA HORIZONTAL / LANDSCAPE) -->
+      <div id="printActaViv1Area" class="bg-white rounded-xl shadow-lg p-6 md:p-8 mx-auto space-y-4 text-slate-900 font-sans print-sheet print-sheet-landscape w-full max-w-full relative overflow-hidden mt-8">
+        
+        <!-- Top Institutional Brand Gradient Bar -->
+        <div class="brand-gradient-bar -mx-6 md:-mx-8 -mt-6 md:-mt-8 mb-3"></div>
+
+        <!-- Header Vivienda 1 -->
+        <div class="flex justify-between items-start border-b-2 border-slate-900 pb-2">
+          <div class="space-y-1 flex-1">
+            <h2 class="font-heading font-extrabold text-xl text-slate-900 uppercase tracking-wide">MUNICIPALIDAD DE ONCATIVO</h2>
+            <p class="text-xs font-bold text-sky-700 uppercase tracking-wider">SECRETARIA DE INFRAESTRUCTURA Y AMBIENTE</p>
+            
+            <div class="pt-1.5">
+              <div class="inline-block bg-slate-900 text-white font-heading font-extrabold text-xs uppercase tracking-wider px-3 py-0.5 rounded shadow-sm">
+                ACTA DE MEDICIÓN - VIVIENDA 1
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs pt-1.5 font-semibold">
+              <div><span class="font-bold text-slate-600">OBRA:</span> <span id="v1-print-obra" class="font-bold inst-badge-slate px-2 py-0.5 rounded text-slate-900">PLAN MUVI</span></div>
+              <div><span class="font-bold text-slate-600">CONTRATISTA:</span> <span id="v1-print-contratista" class="font-bold inst-badge-amber px-2 py-0.5 rounded text-slate-900">—</span></div>
+              <div><span class="font-bold text-slate-600">VIVIENDA:</span> <span id="v1-print-vivienda" class="font-extrabold inst-badge-sky px-2 py-0.5 rounded text-slate-900">11 (Mz 191 Lote 110)</span></div>
+              <div><span class="font-bold text-slate-600">ETAPA:</span> <span id="v1-print-etapa" class="font-bold inst-badge-emerald px-2 py-0.5 rounded text-slate-900">ETAPA 3</span> <span id="v1-print-anioWrap" class="hidden ml-1"><span class="font-bold text-slate-600">TANDA:</span> <span id="v1-print-anio" class="font-bold inst-badge-slate px-1.5 py-0.5 rounded text-slate-900">2026</span></span></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-end space-y-2 pl-4">
+            <!-- Official Logo Image -->
+            <img src="./logo_oncativo.png" class="logo-oncativo-img h-20 w-auto object-contain" alt="Municipalidad de Oncativo" />
+            <div class="text-right text-xs pt-1 border-t border-slate-300 w-full flex justify-between gap-4 font-semibold">
+              <div><span class="font-bold text-slate-600">FECHA:</span> <span id="v1-print-fecha" class="font-semibold inst-badge-amber px-2 py-0.5 rounded text-slate-900">21/9/2026</span></div>
+              <div><span class="font-bold text-slate-600">ACTA N°:</span> <span id="v1-print-acta" class="font-extrabold inst-badge-sky px-2.5 py-0.5 rounded text-slate-900">3</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla Acta Medición Vivienda 1 -->
+        <div class="overflow-x-auto border border-slate-900 rounded shadow-sm">
+          <table class="w-full text-[11px] text-left text-slate-900 border-collapse font-sans border-b-2 border-slate-900">
+            <thead class="bg-slate-200 text-slate-900 font-extrabold uppercase text-[10px] border-b-2 border-slate-900">
+              <tr>
+                <th scope="col" class="p-1.5 w-8 text-center border-r border-slate-400 border-b">IT.</th>
+                <th scope="col" class="p-1.5 min-w-[170px] border-r border-slate-400 border-b">DETALLE TRABAJOS</th>
+                <th scope="col" class="p-1.5 w-16 text-center border-r border-slate-400 bg-amber-100 border-b">INCID.</th>
+                <th scope="col" id="v1PrintColspanHeader" colspan="8" class="p-1 text-center border-r border-slate-400 bg-slate-300 border-b">% AVANCE (CERTIFICADOS 1 A 8)</th>
+                <th scope="col" class="p-1.5 w-16 text-center border-r border-slate-400 bg-sky-200 text-sky-950 font-black border-b">% ACTUAL</th>
+                <th scope="col" class="p-1.5 w-16 text-center border-r border-slate-400 border-b">% ACUM. ANT.</th>
+                <th scope="col" class="p-1.5 w-16 text-center border-r border-slate-400 font-black border-b">% TOTAL</th>
+                <th scope="col" class="p-1.5 w-16 text-center text-slate-700 border-b">% FALT.</th>
+              </tr>
+              <tr id="v1PrintSubheaderRow" class="bg-slate-300 text-slate-900 text-[9px] border-b-2 border-slate-900 text-center font-bold">
+                <td colspan="3" class="border-r border-slate-400 border-b-2 border-slate-900"></td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">1</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">2</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">3</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">4</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">5</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">6</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">7</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">8</td>
+                <td colspan="4" class="border-b-2 border-slate-900"></td>
+              </tr>
+            </thead>
+            <tbody id="v1PrintTbody" class="divide-y divide-slate-300 font-semibold tabular-nums">
+              <!-- Dynamic rows -->
+            </tbody>
+            <tfoot class="bg-slate-100 font-bold text-xs tabular-nums">
+              <tr>
+                <td colspan="2" class="p-1.5 text-right uppercase font-bold border-r border-slate-400 border-t-2 border-b-2 border-slate-900">TOTAL <span id="v1PrintTotalEtapaLabel">ETAPA 3</span>:</td>
+                <td id="v1PrintIncidenciaTotal" class="p-1.5 text-center bg-amber-100 font-extrabold border-r border-slate-400 border-t-2 border-b-2 border-slate-900">100%</td>
+                <td id="v1PrintFooterColspan" colspan="8" class="border-r border-slate-400 border-t-2 border-b-2 border-slate-900"></td>
+                <td id="v1PrintAvanceActual" class="p-1.5 text-center bg-sky-200 font-extrabold text-sky-900 border-r border-slate-400 border-t-2 border-b-2 border-slate-900">4.60%</td>
+                <td id="v1PrintAcumAnterior" class="p-1.5 text-center font-bold border-r border-slate-400 border-t-2 border-b-2 border-slate-900">29.10%</td>
+                <td id="v1PrintAvanceTotal" class="p-1.5 text-center font-extrabold border-r border-slate-400 border-t-2 border-b-2 border-slate-900">33.70%</td>
+                <td id="v1PrintFaltante" class="p-1.5 text-center font-bold border-t-2 border-b-2 border-slate-900">66.30%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SECCIÓN 3: CARGA DE AVANCES VIVIENDA 2 (EDITOR) -->
+    <div id="section-vivienda2" class="editor-section bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6 hidden">
+      <div class="flex justify-between items-center border-b pb-3 no-print">
+        <div>
+          <h2 class="font-heading font-bold text-slate-800 text-lg flex items-center gap-2">
+            <i class="fa-solid fa-pen-to-square text-sky-600"></i> Carga de Avances - <span id="v2SectionTitle">Vivienda 2</span>
+          </h2>
+          <p class="text-xs text-slate-500">Ingresá los % de avance en la columna resaltada en amarillo</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="exportSingleTabPDF('v2')" class="btn-sm bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow">
+            <i class="fa-solid fa-file-pdf mr-1"></i> Descargar PDF Acta 2
+          </button>
+          <button onclick="resetItemsIncidencias('v2')" class="text-slate-500 hover:text-slate-700 text-xs p-1.5 rounded hover:bg-slate-100" title="Restablecer Incidencias">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Incidencias
+          </button>
+        </div>
+      </div>
+
+      <!-- Matriz Editable Vivienda 2 -->
+      <div class="overflow-x-auto border border-slate-200 rounded-xl shadow-sm no-print">
+        <table class="w-full text-xs text-left text-slate-700 border-collapse font-sans">
+          <thead class="bg-slate-100 text-slate-800 font-bold uppercase text-[11px] border-b border-slate-300">
+            <tr>
+              <th scope="col" class="p-2 w-10 text-center border-r">ITEM</th>
+              <th scope="col" class="p-2 min-w-[200px] border-r">DETALLE</th>
+              <th scope="col" class="p-2 w-24 text-center border-r bg-amber-50">INCIDENCIA</th>
+              <th scope="col" id="v2TableColspanHeader" colspan="8" class="p-2 text-center border-r bg-slate-200">% AVANCE (CERTIFICADOS 1 A 8)</th>
+              <th scope="col" class="p-2 w-20 text-center border-r bg-sky-100 font-bold text-sky-900">% AVANCE ACTUAL</th>
+              <th scope="col" class="p-2 w-24 text-center border-r">% ACUM. ANTERIOR</th>
+              <th scope="col" class="p-2 w-20 text-center border-r font-extrabold text-slate-900">% AVANCE TOTAL</th>
+              <th scope="col" class="p-2 w-20 text-center text-slate-500">% FALTANTE</th>
+            </tr>
+            <tr id="v2TableSubheaderRow" class="bg-slate-200 text-slate-600 text-[10px] border-b border-slate-300 text-center font-bold">
+              <td colspan="3" class="border-r"></td>
+              <td class="p-1 border-r min-w-[44px]">1</td>
+              <td class="p-1 border-r min-w-[44px]">2</td>
+              <td class="p-1 border-r min-w-[44px]">3</td>
+              <td class="p-1 border-r min-w-[44px]">4</td>
+              <td class="p-1 border-r min-w-[44px]">5</td>
+              <td class="p-1 border-r min-w-[44px]">6</td>
+              <td class="p-1 border-r min-w-[44px]">7</td>
+              <td class="p-1 border-r min-w-[44px]">8</td>
+              <td colspan="4"></td>
+            </tr>
+          </thead>
+          <tbody id="v2TableBody" class="divide-y divide-slate-200 bg-white font-semibold">
+            <!-- Dynamic rows Vivienda 2 -->
+          </tbody>
+          <tfoot class="bg-slate-900 text-white font-bold text-xs">
+            <tr>
+              <td colspan="2" class="p-2.5 text-right uppercase tracking-wider">TOTAL <span id="v2TotalEtapaLabel">ETAPA 3</span>:</td>
+              <td id="v2TotalIncidencia" class="p-2.5 text-center text-amber-300 font-bold">100.00%</td>
+              <td id="v2FooterColspan" colspan="8" class="border-r border-slate-700"></td>
+              <td id="v2TotalAvanceActual" class="p-2.5 text-center bg-sky-800 text-white font-extrabold">4.60%</td>
+              <td id="v2TotalAcumAnterior" class="p-2.5 text-center font-bold">26.90%</td>
+              <td id="v2TotalAvanceTotal" class="p-2.5 text-center text-emerald-400 font-extrabold">31.50%</td>
+              <td id="v2TotalFaltante" class="p-2.5 text-center text-slate-300 font-bold">68.50%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- VISTA IMPRESIÓN ACTA MEDICIÓN VIVIENDA 2 (HOJA HORIZONTAL / LANDSCAPE) -->
+      <div id="printActaViv2Area" class="bg-white rounded-xl shadow-lg p-6 md:p-8 mx-auto space-y-4 text-slate-900 font-sans print-sheet print-sheet-landscape w-full max-w-full relative overflow-hidden mt-8">
+        
+        <!-- Top Institutional Brand Gradient Bar -->
+        <div class="brand-gradient-bar -mx-6 md:-mx-8 -mt-6 md:-mt-8 mb-3"></div>
+
+        <!-- Header Vivienda 2 -->
+        <div class="flex justify-between items-start border-b-2 border-slate-900 pb-2">
+          <div class="space-y-1 flex-1">
+            <h2 class="font-heading font-extrabold text-xl text-slate-900 uppercase tracking-wide">MUNICIPALIDAD DE ONCATIVO</h2>
+            <p class="text-xs font-bold text-sky-700 uppercase tracking-wider">SECRETARIA DE INFRAESTRUCTURA Y AMBIENTE</p>
+            
+            <div class="pt-1.5">
+              <div class="inline-block bg-slate-900 text-white font-heading font-extrabold text-xs uppercase tracking-wider px-3 py-0.5 rounded shadow-sm">
+                ACTA DE MEDICIÓN - VIVIENDA 2
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs pt-1.5 font-semibold">
+              <div><span class="font-bold text-slate-600">OBRA:</span> <span id="v2-print-obra" class="font-bold inst-badge-slate px-2 py-0.5 rounded text-slate-900">PLAN MUVI</span></div>
+              <div><span class="font-bold text-slate-600">CONTRATISTA:</span> <span id="v2-print-contratista" class="font-bold inst-badge-amber px-2 py-0.5 rounded text-slate-900">—</span></div>
+              <div><span class="font-bold text-slate-600">VIVIENDA:</span> <span id="v2-print-vivienda" class="font-extrabold inst-badge-sky px-2 py-0.5 rounded text-slate-900">12 (Mz 191 Lote 111)</span></div>
+              <div><span class="font-bold text-slate-600">ETAPA:</span> <span id="v2-print-etapa" class="font-bold inst-badge-emerald px-2 py-0.5 rounded text-slate-900">ETAPA 3</span> <span id="v2-print-anioWrap" class="hidden ml-1"><span class="font-bold text-slate-600">TANDA:</span> <span id="v2-print-anio" class="font-bold inst-badge-slate px-1.5 py-0.5 rounded text-slate-900">2026</span></span></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-end space-y-2 pl-4">
+            <!-- Official Logo Image -->
+            <img src="./logo_oncativo.png" class="logo-oncativo-img h-20 w-auto object-contain" alt="Municipalidad de Oncativo" />
+            <div class="text-right text-xs pt-1 border-t border-slate-300 w-full flex justify-between gap-4 font-semibold">
+              <div><span class="font-bold text-slate-600">FECHA:</span> <span id="v2-print-fecha" class="font-semibold inst-badge-amber px-2 py-0.5 rounded text-slate-900">21/9/2026</span></div>
+              <div><span class="font-bold text-slate-600">ACTA N°:</span> <span id="v2-print-acta" class="font-extrabold inst-badge-sky px-2.5 py-0.5 rounded text-slate-900">3</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla Acta Medición Vivienda 2 -->
+        <div class="overflow-x-auto border border-slate-900 rounded shadow-sm">
+          <table class="w-full text-[11px] text-left text-slate-900 border-collapse font-sans border-b-2 border-slate-900">
+            <thead class="bg-slate-200 text-slate-900 font-extrabold uppercase text-[10px] border-b-2 border-slate-900">
+              <tr>
+                <th scope="col" class="p-1.5 w-8 text-center border-r border-slate-400 border-b">IT.</th>
+                <th scope="col" class="p-1.5 min-w-[170px] border-r border-slate-400 border-b">DETALLE TRABAJOS</th>
+                <th scope="col" class="p-1.5 w-16 text-center border-r border-slate-400 bg-amber-100 border-b">INCID.</th>
+                <th scope="col" id="v2PrintColspanHeader" colspan="8" class="p-1 text-center border-r border-slate-400 bg-slate-300 border-b">% AVANCE (CERTIFICADOS 1 A 8)</th>
+                <th scope="col" class="p-1.5 w-16 text-center border-r border-slate-400 bg-sky-200 text-sky-950 font-black border-b">% ACTUAL</th>
+                <th scope="col" class="p-1.5 w-16 text-center border-r border-slate-400 border-b">% ACUM. ANT.</th>
+                <th scope="col" class="p-1.5 w-16 text-center border-r border-slate-400 font-black border-b">% TOTAL</th>
+                <th scope="col" class="p-1.5 w-16 text-center text-slate-700 border-b">% FALT.</th>
+              </tr>
+              <tr id="v2PrintSubheaderRow" class="bg-slate-300 text-slate-900 text-[9px] border-b-2 border-slate-900 text-center font-bold">
+                <td colspan="3" class="border-r border-slate-400 border-b-2 border-slate-900"></td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">1</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">2</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">3</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">4</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">5</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">6</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">7</td>
+                <td class="p-1 border-r border-slate-400 border-b-2 border-slate-900 w-8">8</td>
+                <td colspan="4" class="border-b-2 border-slate-900"></td>
+              </tr>
+            </thead>
+            <tbody id="v2PrintTbody" class="divide-y divide-slate-300 font-semibold tabular-nums">
+              <!-- Dynamic rows -->
+            </tbody>
+            <tfoot class="bg-slate-100 font-bold text-xs tabular-nums">
+              <tr>
+                <td colspan="2" class="p-1.5 text-right uppercase font-bold border-r border-slate-400 border-t-2 border-b-2 border-slate-900">TOTAL <span id="v2PrintTotalEtapaLabel">ETAPA 3</span>:</td>
+                <td id="v2PrintIncidenciaTotal" class="p-1.5 text-center bg-amber-100 font-extrabold border-r border-slate-400 border-t-2 border-b-2 border-slate-900">100%</td>
+                <td id="v2PrintFooterColspan" colspan="8" class="border-r border-slate-400 border-t-2 border-b-2 border-slate-900"></td>
+                <td id="v2PrintAvanceActual" class="p-1.5 text-center bg-sky-200 font-extrabold text-sky-900 border-r border-slate-400 border-t-2 border-b-2 border-slate-900">4.60%</td>
+                <td id="v2PrintAcumAnterior" class="p-1.5 text-center font-bold border-r border-slate-400 border-t-2 border-b-2 border-slate-900">26.90%</td>
+                <td id="v2PrintAvanceTotal" class="p-1.5 text-center font-extrabold border-r border-slate-400 border-t-2 border-b-2 border-slate-900">31.50%</td>
+                <td id="v2PrintFaltante" class="p-1.5 text-center font-bold border-t-2 border-b-2 border-slate-900">68.50%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SECCIÓN 4: CERTIFICADO DE OBRA (UNIFICADO) -->
+    <div id="section-certificado" class="editor-section bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6 hidden">
+      <div class="flex justify-between items-center border-b pb-3 no-print">
+        <div>
+          <h2 class="font-heading font-bold text-slate-800 text-lg flex items-center gap-2">
+            <i class="fa-solid fa-award text-amber-500"></i> Resumen de Certificación Unificada
+          </h2>
+          <p class="text-xs text-slate-500">Consolida automáticamente los avances de las 2 viviendas para el Certificado N° <span id="editorCertNum">3</span></p>
+        </div>
+        <button onclick="exportSingleTabPDF('cert')" class="btn-sm bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow">
+          <i class="fa-solid fa-file-pdf mr-1"></i> Descargar PDF Certificado
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 no-print">
+        
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <h3 class="font-bold text-slate-800 text-sm border-b pb-2 uppercase tracking-wide">
+            Resumen de Avances Físicos (Certificado N° <span id="editorCertNumSub">3</span>)
+          </h3>
+          <div class="space-y-2 text-xs font-sans">
+            <div class="flex justify-between py-1 border-b" id="editorV1Row">
+              <span class="font-medium text-slate-600" id="editorV1Label">Vivienda 1:</span>
+              <span id="editorV1Pct" class="font-bold text-sky-700">4.60%</span>
+            </div>
+            <div class="flex justify-between py-1 border-b" id="editorV2Row">
+              <span class="font-medium text-slate-600" id="editorV2Label">Vivienda 2:</span>
+              <span id="editorV2Pct" class="font-bold text-sky-700">4.60%</span>
+            </div>
+            <div class="flex justify-between py-1 font-bold text-slate-900 pt-1">
+              <span>Monto Total Bruto a Certificar:</span>
+              <span id="editorTotalBruto" class="text-sm text-slate-900 font-extrabold">$ 964.712,00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 text-white p-5 rounded-xl shadow-md space-y-3">
+          <h3 class="font-heading font-bold text-amber-400 text-sm border-b border-slate-700 pb-2 uppercase tracking-wide">
+            Liquidación Final
+          </h3>
+          <div class="space-y-2 text-xs font-sans">
+            <div class="flex justify-between">
+              <span id="editorLiqBrutoLabel" class="text-slate-300">Importe presente certificado:</span>
+              <span id="editorLiqBruto" class="font-bold">$ 964.712,00</span>
+            </div>
+            <div class="flex justify-between text-rose-400">
+              <span id="editorLiqFondoReparoLabel">(-) Fondo de reparo (5%):</span>
+              <span id="editorLiqFondoReparo">-$ 48.235,60</span>
+            </div>
+            <div class="flex justify-between text-rose-400">
+              <span>(-) Otros descuentos:</span>
+              <span id="editorLiqOtrosDesc">$ 0,00</span>
+            </div>
+            <div class="border-t border-slate-700 pt-2 flex justify-between text-emerald-400 font-bold text-sm">
+              <span>Líquido a abonar:</span>
+              <span id="editorLiqNeto" class="font-extrabold">$ 916.476,40</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-800 p-3 rounded text-[11px] text-amber-200 italic border border-slate-700 mt-2">
+            <strong class="text-white not-italic">Son: </strong><span id="editorTextLetras">SON PESOS NOVECIENTOS DIECISEIS MIL CUATROCIENTOS SETENTA Y SEIS CON 40/100.</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- VISTA IMPRESIÓN DOCUMENTO OFICIAL (CERTIFICADO DE OBRA VERTICAL A4) -->
+      <div id="printCertificadoArea" class="bg-white rounded-xl shadow-lg p-6 md:p-8 mx-auto space-y-4 text-slate-900 font-sans print-sheet print-sheet-portrait w-full max-w-full relative overflow-hidden">
+        
+        <!-- Top Institutional Brand Gradient Bar -->
+        <div class="brand-gradient-bar -mx-6 md:-mx-8 -mt-6 md:-mt-8 mb-3"></div>
+
+        <!-- Encabezado Municipal Oncativo con Logo Oficial e Imagen Croquis -->
+        <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3">
+          <div class="space-y-1 flex-1">
+            <h2 id="view-municipalidad" class="font-heading font-extrabold text-xl text-slate-900 uppercase tracking-wide">MUNICIPALIDAD DE ONCATIVO</h2>
+            <p id="view-secretaria" class="text-xs font-bold text-sky-700 uppercase tracking-wider">SECRETARIA DE INFRAESTRUCTURA Y AMBIENTE</p>
+            
+            <div class="pt-1.5">
+              <div id="view-certBadgeTitle" class="inline-block bg-slate-900 text-white font-heading font-extrabold text-xs uppercase tracking-wider px-3 py-0.5 rounded shadow-sm">
+                CERTIFICADO DE OBRA
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs pt-1.5">
+              <div><span class="font-bold text-slate-600">FECHA:</span> <span id="view-fecha" class="font-semibold inst-badge-amber px-2 py-0.5 rounded text-slate-900">9/21/2026</span></div>
+              <div><span class="font-bold text-slate-600">CERTIFICADO N°:</span> <span id="view-certNum" class="font-extrabold inst-badge-sky px-3 py-0.5 rounded text-slate-900 text-sm">3</span></div>
+              <div><span class="font-bold text-slate-600">ETAPA:</span> <span id="view-etapaHeader" class="font-bold inst-badge-emerald px-2 py-0.5 rounded text-slate-900">ETAPA 3</span></div>
+              <div id="view-anioTandaWrap" class="hidden"><span class="font-bold text-slate-600">TANDA AÑO:</span> <span id="view-anioTandaHeader" class="font-bold inst-badge-slate px-2 py-0.5 rounded text-slate-900">2026</span></div>
+              <div class="col-span-2"><span class="font-bold text-slate-600">OBRA:</span> <span id="view-obra" class="font-bold inst-badge-slate px-2 py-0.5 rounded text-slate-900">MUVI III - VIVIENDAS 11 - 12</span></div>
+              <div class="col-span-2"><span class="font-bold text-slate-600">CONTRATISTA:</span> <span id="view-contratista" class="font-bold inst-badge-amber px-2 py-0.5 rounded text-slate-900">—</span></div>
+            </div>
+          </div>
+
+          <!-- Logo Oncativo + Imagen Croquis de Manzana -->
+          <div class="flex flex-col items-end space-y-2 pl-4">
+            <!-- Official Logo Image -->
+            <img src="./logo_oncativo.png" class="logo-oncativo-img h-20 w-auto object-contain" alt="Municipalidad de Oncativo" />
+
+            <!-- Dynamic Croquis Map Box (Rendered as PNG Image so html2pdf shows it 100%) -->
+            <div class="border-2 border-slate-800 rounded p-1 bg-amber-50/40 text-center w-52 shadow-sm">
+              <div class="text-[9px] font-bold text-slate-700 uppercase tracking-tight mb-0.5">CROQUIS DE UBICACIÓN - PLAN MUVI</div>
+              <div id="certPrintCroquisContainer" class="w-full h-24 flex items-center justify-center bg-white rounded border border-slate-300 overflow-hidden">
+                <!-- Image inserted dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Financial Specs -->
+        <div class="grid grid-cols-2 text-xs space-y-0.5 font-sans border-b border-slate-300 pb-2 font-semibold">
+          <div>MONTO POR UNIDAD: <span class="font-bold">$/m²</span></div>
+          <div class="text-right"><span id="view-montoM2" class="font-bold">$ 214.000,00</span></div>
+          <div>UNIDADES TOTALES: <span class="font-bold">m²</span></div>
+          <div class="text-right"><span id="view-unidadesM2" class="font-bold">96,00</span></div>
+          <div>MONTO TOTAL <span id="view-etapaLabel1">ETAPA 3</span>:</div>
+          <div class="text-right"><span id="view-montoTotalEtapa" class="font-bold">$ 20.972.000,00</span></div>
+          <div>MONTO POR VIVIENDA <span id="view-etapaLabel2">ETAPA 3</span>:</div>
+          <div class="text-right"><span id="view-montoPorVivienda" class="font-bold">$ 0,00</span></div>
+        </div>
+
+        <!-- Tabla Avances por Vivienda -->
+        <div class="overflow-x-auto border-2 border-slate-900">
+          <table class="w-full text-[11px] text-left border-collapse font-sans">
+            <thead class="bg-slate-200 text-slate-900 font-extrabold uppercase text-[10px] border-b-2 border-slate-900">
+              <tr>
+                <th class="p-1.5 border-r border-slate-400 border-b-2 border-slate-900 whitespace-nowrap">ITEM</th>
+                <th class="p-1.5 border-r border-slate-400 border-b-2 border-slate-900 text-center">% ACUMULADO AL CERT. ANTERIOR</th>
+                <th class="p-1.5 border-x-2 border-slate-900 border-b-2 border-slate-900 text-center bg-sky-200 text-sky-950 font-black">% AVANCE ACTUAL</th>
+                <th class="p-1.5 border-r border-slate-400 border-b-2 border-slate-900 text-center">% ACUMULADO TOTAL</th>
+                <th class="p-1.5 text-right border-b-2 border-slate-900">MONTO TOTAL ACTUAL</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-300 text-xs font-semibold">
+              <tr>
+                <td id="view-v1ItemName" class="p-1.5 font-bold border-r border-slate-300 whitespace-nowrap">Avance obra vivienda 11</td>
+                <td id="view-v1AcumAnt" class="p-1.5 text-center border-r border-slate-300">29.10%</td>
+                <td id="view-v1AvanceAct" class="p-1.5 text-center border-x-2 border-slate-900 bg-sky-100 text-sky-950 font-extrabold">4.60%</td>
+                <td id="view-v1AcumTotal" class="p-1.5 text-center border-r border-slate-300 font-bold">33.70%</td>
+                <td id="view-v1MontoAct" class="p-1.5 text-right font-extrabold">$ 482.356,00</td>
+              </tr>
+              <tr id="viewV2Row">
+                <td id="view-v2ItemName" class="p-1.5 font-bold border-r border-slate-300 whitespace-nowrap">Avance obra vivienda 12</td>
+                <td id="view-v2AcumAnt" class="p-1.5 text-center border-r border-slate-300">26.90%</td>
+                <td id="view-v2AvanceAct" class="p-1.5 text-center border-x-2 border-slate-900 bg-sky-100 text-sky-950 font-extrabold">4.60%</td>
+                <td id="view-v2AcumTotal" class="p-1.5 text-center border-r border-slate-300 font-bold">31.50%</td>
+                <td id="view-v2MontoAct" class="p-1.5 text-right font-extrabold">$ 482.356,00</td>
+              </tr>
+            </tbody>
+            <tfoot class="bg-slate-100 font-bold text-xs tabular-nums">
+              <tr>
+                <td colspan="4" class="p-1.5 text-right uppercase font-bold border-r border-slate-400 border-t-2 border-b-2 border-slate-900">TOTAL MONTO ACTUAL:</td>
+                <td id="view-totalMontoActual" class="p-1.5 text-right font-extrabold border-t-2 border-b-2 border-slate-900">$ 964.712,00</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Cuadro Liquidación Hero Banner -->
+        <div class="space-y-1">
+          <div class="bg-slate-900 text-white font-heading font-extrabold text-xs uppercase text-center py-1 tracking-wider rounded-t">
+            LIQUIDACIÓN DE CERTIFICADO DE OBRA
+          </div>
+          <div class="border-2 border-slate-900 rounded-b overflow-hidden">
+            <table class="w-full text-xs border-collapse font-sans tabular-nums">
+              <thead class="th-inst-slate font-bold uppercase text-[10px] border-b border-slate-400">
+                <tr>
+                  <th class="p-1.5 border-r border-slate-600 w-10 text-center">N°</th>
+                  <th class="p-1.5 border-r border-slate-600 text-left">CONCEPTO</th>
+                  <th class="p-1.5 text-right w-36">MONTO</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-300 font-semibold">
+                <tr>
+                  <td class="p-1.5 text-center border-r border-slate-300">1</td>
+                  <td id="view-liqConcepto1" class="p-1.5 border-r border-slate-300">Importe presente certificado</td>
+                  <td id="view-liqSubtotal" class="p-1.5 text-right font-bold">$ 964.712,00</td>
+                </tr>
+                <tr>
+                  <td class="p-1.5 text-center border-r border-slate-300">2</td>
+                  <td id="view-liqConcepto2" class="p-1.5 border-r border-slate-300">Fondo de reparo (5% de 1 en etapa 2 y 3)</td>
+                  <td id="view-liqFondoReparo" class="p-1.5 text-right text-amber-700">-$ 48.235,60</td>
+                </tr>
+                <tr>
+                  <td class="p-1.5 text-center border-r border-slate-300">3</td>
+                  <td class="p-1.5 border-r border-slate-300">Otros descuentos</td>
+                  <td id="view-liqOtrosDesc" class="p-1.5 text-right">$ -</td>
+                </tr>
+                <tr class="bg-slate-900 text-white font-bold">
+                  <td class="p-2 text-center border-r border-slate-700 border-b-2 border-slate-900 font-extrabold text-sm">4</td>
+                  <td id="view-liqConcepto4" class="p-2 border-r border-slate-700 border-b-2 border-slate-900 uppercase font-extrabold text-xs tracking-wider">Líquido a abonar al contratista (1-2-3)</td>
+                  <td id="view-liqTotalNeto" class="p-2 text-right border-b-2 border-slate-900 font-extrabold text-base tracking-tight text-amber-300">$ 916.476,40</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Texto Monto en Letras Hero Badge -->
+        <div class="bg-slate-100 border border-slate-300 p-2.5 rounded-lg text-xs shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-1">
+          <span class="font-extrabold text-slate-800 tracking-wide uppercase text-[11px]">SON PESOS (A ABONAR):</span>
+          <span id="view-montoEnLetras" class="font-extrabold italic text-slate-900 text-xs">SON PESOS NOVECIENTOS DIECISEIS MIL CUATROCIENTOS SETENTA Y SEIS CON 40/100.</span>
+        </div>
+
+        <!-- Cuadro Control Acumulado -->
+        <div class="border border-slate-300 rounded-lg p-2.5 grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] font-sans bg-slate-50 font-semibold tabular-nums shadow-sm">
+          <div class="flex justify-between">
+            <span id="view-acumAnteriorLabel" class="text-slate-600">TOTAL ACUM. ANTERIOR:</span>
+            <strong id="view-acumAnterior" class="font-bold text-slate-900">$ 5.578.552,00</strong>
+          </div>
+          <div class="flex justify-between border-l border-slate-300 pl-3">
+            <span id="view-acumActualLabel" class="text-slate-600">TOTAL ACTUAL:</span>
+            <strong id="view-acumActual" class="font-bold text-sky-800">$ 916.476,40</strong>
+          </div>
+          <div class="flex justify-between">
+            <span id="view-fReparoAntLabel" class="text-slate-600">F. DE REPARO ANTERIOR:</span>
+            <strong id="view-fReparoAnterior" class="font-bold text-amber-700">-$ 293.608,00</strong>
+          </div>
+          <div class="flex justify-between border-l border-slate-300 pl-3">
+            <span id="view-fReparoActLabel" class="text-slate-600">F. DE REPARO ACTUAL:</span>
+            <strong id="view-fReparoActual" class="font-bold text-amber-700">-$ 48.235,60</strong>
+          </div>
+          <div class="flex justify-between col-span-2 pt-1.5 border-t border-slate-300 font-bold">
+            <span class="text-slate-800">SALDO NO CERTIFICADO PENDIENTE:</span>
+            <strong id="view-saldoNoCertificado" class="text-slate-950 font-extrabold text-xs">$ 14.476.971,60</strong>
+          </div>
+        </div>
+
+        <!-- Institutional 2-Column Signature Block -->
+        <div class="pt-8 grid grid-cols-2 gap-12 text-center text-xs max-w-xl mx-auto">
+          <div class="flex flex-col items-center">
+            <div class="w-44 border-b-2 border-slate-800 mb-1"></div>
+            <strong class="text-slate-900 font-extrabold text-[11px] uppercase">DIRECCIÓN TÉCNICA</strong>
+            <span class="text-slate-600 text-[10px]">Inspección de Obra</span>
+          </div>
+          <div class="flex flex-col items-center">
+            <div class="w-44 border-b-2 border-slate-800 mb-1"></div>
+            <strong class="text-slate-900 font-extrabold text-[11px] uppercase">MUNICIPALIDAD DE ONCATIVO</strong>
+            <span class="text-slate-600 text-[10px]">Autorización de Pago</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- SECCIÓN: INICIO — RESUMEN GENERAL DE OBRAS Y VIVIENDAS -->
+    <div id="section-resumenCasas" class="editor-section bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-5">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b pb-4 no-print">
+        <div>
+          <h2 class="font-heading font-bold text-slate-800 text-lg flex items-center gap-2">
+            <i class="fa-solid fa-house text-emerald-600"></i> Inicio — Resumen de Obras y Viviendas (Plan MUVI)
+          </h2>
+          <p class="text-xs text-slate-500">Seguimiento por tanda anual y etapa (Etapa 2 y Etapa 3) con indicadores consolidados y acceso directo a cada etapa</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="exportResumenCasasPDF()" class="btn-sm bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow whitespace-nowrap" title="Descargar Informe Ejecutivo A4 Horizontal para Presentación">
+            <i class="fa-solid fa-file-pdf"></i> PDF Ejecutivo
+          </button>
+          <button onclick="exportResumenCasasExcel()" class="btn-sm bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5 shadow whitespace-nowrap" title="Exportar Resumen a Planilla Excel">
+            <i class="fa-solid fa-file-excel"></i> Exportar a Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- FILTROS COMBINABLES DE INICIO (AÑO + ETAPA + BÚSQUEDA) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 no-print bg-slate-50 p-3.5 rounded-xl border border-slate-200 items-end">
+        <div class="lg:col-span-3">
+          <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+            <i class="fa-solid fa-calendar text-amber-600 mr-1"></i> Año de Tanda
+          </label>
+          <select id="filtroAnioInicio" onchange="onInicioFilterChange()" class="w-full bg-white border border-slate-300 text-slate-800 text-xs font-bold rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500">
+            <option value="ALL">Todos los años</option>
+          </select>
+        </div>
+        <div class="lg:col-span-3">
+          <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+            <i class="fa-solid fa-layer-group text-emerald-600 mr-1"></i> Etapa
+          </label>
+          <select id="filtroEtapaInicio" onchange="onInicioFilterChange()" class="w-full bg-white border border-slate-300 text-slate-800 text-xs font-bold rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500">
+            <option value="ALL">Todas (Etapa 2 y Etapa 3)</option>
+            <option value="etapa2">Etapa 2</option>
+            <option value="etapa3">Etapa 3</option>
+          </select>
+        </div>
+        <div class="lg:col-span-6">
+          <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
+            <i class="fa-solid fa-magnifying-glass text-sky-600 mr-1"></i> Buscar Vivienda, Manzana, Lote o Contratista
+          </label>
+          <input type="text" id="inputFiltroCasas" oninput="filtrarTablaResumenCasas(this.value)" placeholder="Ej: Vivienda, Rifa, Manzana, Contratista..." class="w-full bg-white border border-slate-300 text-slate-800 text-xs rounded-lg px-3 py-2 focus:ring-2 focus:ring-sky-500 font-semibold">
+        </div>
+      </div>
+
+      <!-- TARJETAS KPI DE IMPACTO EJECUTIVO -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 no-print">
+        
+        <!-- Tarjeta 1: Viviendas Físicas y Estados -->
+        <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-4 rounded-xl shadow-sm border border-slate-700 space-y-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center justify-between">
+            Viviendas Físicas
+            <i class="fa-solid fa-house-chimney text-slate-400"></i>
+          </span>
+          <div class="flex items-baseline justify-between">
+            <div id="kpiViviendasTotal" class="text-2xl font-heading font-black tracking-tight text-white">0</div>
+            <span id="kpiTotalCasasBadge" class="text-[10px] text-slate-300 font-medium">0 viviendas</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1 pt-1 border-t border-slate-700 text-center text-[10px]">
+            <div class="bg-slate-800/80 rounded px-1 py-1">
+              <span class="block text-slate-400">Sin iniciar</span>
+              <strong id="kpiViviendasSinIniciar" class="text-slate-100 font-extrabold text-xs">0</strong>
+            </div>
+            <div class="bg-sky-900/60 rounded px-1 py-1">
+              <span class="block text-sky-300">En ejec.</span>
+              <strong id="kpiViviendasEnEjecucion" class="text-sky-100 font-extrabold text-xs">0</strong>
+            </div>
+            <div class="bg-emerald-900/60 rounded px-1 py-1">
+              <span class="block text-emerald-300">Terminadas</span>
+              <strong id="kpiViviendasTerminadas" class="text-emerald-200 font-extrabold text-xs">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta 2: Presupuesto y Avance Global -->
+        <div class="bg-gradient-to-br from-sky-900 to-sky-800 text-white p-4 rounded-xl shadow-sm border border-sky-700 space-y-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-200 flex items-center justify-between">
+            Presupuesto (Selección)
+            <i class="fa-solid fa-building-columns text-sky-300"></i>
+          </span>
+          <div id="kpiTotalPresupuesto" class="text-xl font-heading font-black tracking-tight text-white">$ 0,00</div>
+          <div class="flex items-center justify-between text-[10px] text-sky-200 font-semibold">
+            <span>Avance ponderado:</span>
+            <strong id="kpiAvanceGlobalPct" class="text-sky-100 font-extrabold">0.00%</strong>
+          </div>
+          <div class="w-full bg-sky-950/60 rounded-full h-2 overflow-hidden border border-sky-600/40">
+            <div id="kpiAvanceGlobalBar" class="bg-gradient-to-r from-sky-400 to-emerald-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Tarjeta 3: Bruto Certificado -->
+        <div class="bg-gradient-to-br from-emerald-900 to-emerald-800 text-white p-4 rounded-xl shadow-sm border border-emerald-700 space-y-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-200 flex items-center justify-between">
+            Bruto Certificado
+            <i class="fa-solid fa-circle-check text-emerald-300"></i>
+          </span>
+          <div id="kpiTotalFacturado" class="text-xl font-heading font-black tracking-tight text-emerald-100">$ 0,00</div>
+          <span id="kpiTotalFacturadoPct" class="text-[10px] text-emerald-200 font-semibold block">0.00% ejecutado en dinero</span>
+          <div class="text-[10px] text-amber-200 pt-1 border-t border-emerald-700/60 flex justify-between">
+            <span>Fondo Reparo:</span>
+            <strong id="kpiTotalFondoReparo" class="font-bold">$ 0,00</strong>
+          </div>
+        </div>
+
+        <!-- Tarjeta 4: Saldo por Certificar -->
+        <div class="bg-gradient-to-br from-amber-950 to-amber-900 text-white p-4 rounded-xl shadow-sm border border-amber-800 space-y-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-200 flex items-center justify-between">
+            Saldo por Certificar
+            <i class="fa-solid fa-hourglass-half text-amber-300"></i>
+          </span>
+          <div id="kpiTotalFaltante" class="text-xl font-heading font-black tracking-tight text-amber-100">$ 0,00</div>
+          <span id="kpiTotalFaltantePct" class="text-[10px] text-amber-200 font-semibold block">0.00% pendiente</span>
+          <div id="kpiPendientesMini" class="text-[10px] text-amber-100/90 pt-1 border-t border-amber-800/70">
+            0 etapas sin configurar | 0 montos pendientes
+          </div>
+        </div>
+
+      </div>
+
+      <!-- FRANJA DE INDICADORES PENDIENTES (ETAPAS SIN CONFIGURAR / MONTOS PENDIENTES) -->
+      <div id="inicioAlertasPendientes" class="hidden no-print bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+        <div class="flex items-center gap-4 flex-wrap">
+          <span class="font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-info text-amber-600"></i> Pendientes en la selección:
+          </span>
+          <span class="bg-white border border-amber-300 px-2.5 py-0.5 rounded-full font-bold">
+            Etapas pendientes de configurar: <strong id="kpiEtapasPendientesCount" class="text-amber-800">0</strong>
+          </span>
+          <span class="bg-white border border-amber-300 px-2.5 py-0.5 rounded-full font-bold">
+            Etapas con monto pendiente: <strong id="kpiMontosPendientesCount" class="text-rose-700">0</strong>
+          </span>
+        </div>
+        <span id="kpiEstadoReglaNota" class="text-[11px] text-amber-800 italic">Vista general: una vivienda figura terminada al completar sus etapas previstas.</span>
+      </div>
+
+      <!-- TABLA RESUMEN DE TODAS LAS CASAS Y ETAPAS (INTERACTIVA) -->
+      <div class="overflow-x-auto border border-slate-300 rounded-xl shadow-sm no-print">
+        <table class="w-full text-xs text-left text-slate-700 border-collapse font-sans">
+          <thead class="bg-slate-800 text-white font-bold uppercase text-[10.5px] border-b border-slate-900">
+            <tr>
+              <th scope="col" class="p-2.5 text-center w-9">#</th>
+              <th scope="col" class="p-2.5 text-center w-16">AÑO</th>
+              <th scope="col" class="p-2.5 text-center w-20">ETAPA</th>
+              <th scope="col" class="p-2.5 min-w-[140px]">VIVIENDA</th>
+              <th scope="col" class="p-2.5 text-center w-16">MZ.</th>
+              <th scope="col" class="p-2.5 text-center w-16">LOTE</th>
+              <th scope="col" class="p-2.5 min-w-[140px]">CONTRATISTA</th>
+              <th scope="col" class="p-2.5 text-center">ACTA</th>
+              <th scope="col" class="p-2.5 text-right">PRESUPUESTO</th>
+              <th scope="col" class="p-2.5 min-w-[115px] text-center">% AVANCE</th>
+              <th scope="col" class="p-2.5 text-right text-emerald-300">BRUTO CERT.</th>
+              <th scope="col" class="p-2.5 text-right text-rose-300">SALDO</th>
+              <th scope="col" class="p-2.5 text-center">ESTADO</th>
+              <th scope="col" class="p-2.5 text-center">ACCIÓN</th>
+            </tr>
+          </thead>
+          <tbody id="resumenCasasTbody" class="divide-y divide-slate-200 bg-white font-semibold">
+            <!-- Dynamic rows -->
+          </tbody>
+          <tfoot id="resumenCasasTfoot" class="bg-slate-900 text-white font-bold text-xs tabular-nums">
+            <!-- Dynamic totals row -->
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- VISTA IMPRESIÓN OFICIAL DEL REPORTE EJECUTIVO (A4 HORIZONTAL / LANDSCAPE) -->
+      <div id="printResumenCasasArea" class="bg-white rounded-xl shadow-lg p-6 md:p-8 mx-auto space-y-4 text-slate-900 font-sans print-sheet print-sheet-landscape w-full max-w-full relative overflow-hidden mt-8">
+        
+        <!-- Top Institutional Brand Gradient Bar -->
+        <div class="brand-gradient-bar -mx-6 md:-mx-8 -mt-6 md:-mt-8 mb-3"></div>
+
+        <!-- Encabezado Institucional Oncativo -->
+        <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3">
+          <div class="space-y-1 flex-1">
+            <h2 class="font-heading font-extrabold text-xl text-slate-900 uppercase tracking-wide">MUNICIPALIDAD DE ONCATIVO</h2>
+            <p class="text-xs font-bold text-sky-700 uppercase tracking-wider">SECRETARIA DE INFRAESTRUCTURA Y AMBIENTE</p>
+            
+            <div class="pt-1.5 flex items-center gap-3 flex-wrap">
+              <div class="inline-block bg-slate-900 text-white font-heading font-extrabold text-xs uppercase tracking-wider px-3 py-0.5 rounded shadow-sm">
+                INFORME EJECUTIVO DE AVANCE DE OBRAS - PLAN MUVI
+              </div>
+              <span id="printResumenFiltroLabel" class="text-xs font-semibold text-slate-600">TODOS LOS AÑOS — TODAS LAS ETAPAS</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-end space-y-1 pl-4">
+            <img src="./logo_oncativo.png" class="logo-oncativo-img h-16 w-auto object-contain" alt="Municipalidad de Oncativo" />
+            <div class="text-xs text-slate-600 font-semibold pt-1">
+              FECHA DE EMISIÓN: <strong id="printResumenFecha" class="text-slate-900 font-bold">--/--/----</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Resumen Impreso -->
+        <div class="grid grid-cols-5 gap-2.5 text-xs bg-slate-50 border border-slate-300 rounded-lg p-3 font-semibold tabular-nums">
+          <div class="border-r border-slate-300 pr-2">
+            <span class="text-slate-500 block text-[10px] uppercase font-bold">Viviendas Físicas:</span>
+            <strong id="printResumenViviendasCount" class="text-slate-900 font-black text-sm">0</strong>
+          </div>
+          <div class="border-r border-slate-300 pr-2">
+            <span class="text-slate-500 block text-[10px] uppercase font-bold">Presupuesto Global:</span>
+            <strong id="printResumenTotalPresupuesto" class="text-slate-900 font-black text-sm">$ 0,00</strong>
+          </div>
+          <div class="border-r border-slate-300 pr-2">
+            <span class="text-slate-500 block text-[10px] uppercase font-bold">Avance Físico Ponderado:</span>
+            <strong id="printResumenAvanceGlobalPct" class="text-sky-800 font-black text-sm">0.00%</strong>
+          </div>
+          <div class="border-r border-slate-300 pr-2">
+            <span class="text-slate-500 block text-[10px] uppercase font-bold">Bruto Certificado:</span>
+            <strong id="printResumenTotalFacturado" class="text-emerald-800 font-black text-sm">$ 0,00</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[10px] uppercase font-bold">Saldo por Certificar:</span>
+            <strong id="printResumenTotalFaltante" class="text-amber-800 font-black text-sm">$ 0,00</strong>
+          </div>
+        </div>
+
+        <!-- Tabla Impresa de Todas las Casas -->
+        <div class="overflow-x-auto border border-slate-900 rounded shadow-sm">
+          <table class="w-full text-[10px] text-left text-slate-900 border-collapse font-sans">
+            <thead class="bg-slate-200 text-slate-900 font-extrabold uppercase text-[9px] border-b-2 border-slate-900">
+              <tr>
+                <th class="p-1.5 text-center w-7 border-r border-slate-400">#</th>
+                <th class="p-1.5 text-center w-12 border-r border-slate-400">AÑO</th>
+                <th class="p-1.5 text-center w-16 border-r border-slate-400">ETAPA</th>
+                <th class="p-1.5 min-w-[135px] border-r border-slate-400">VIVIENDA (MZ / LOTE)</th>
+                <th class="p-1.5 min-w-[125px] border-r border-slate-400">CONTRATISTA</th>
+                <th class="p-1.5 text-center w-14 border-r border-slate-400">ACTA</th>
+                <th class="p-1.5 text-right w-24 border-r border-slate-400">PRESUPUESTO</th>
+                <th class="p-1.5 text-center w-20 border-r border-slate-400 bg-sky-100 font-black">% AVANCE</th>
+                <th class="p-1.5 text-right w-24 border-r border-slate-400 font-extrabold text-emerald-900">CERTIFICADO</th>
+                <th class="p-1.5 text-right w-24 border-r border-slate-400 text-slate-800">SALDO</th>
+                <th class="p-1.5 text-right w-20">F. REPARO</th>
+              </tr>
+            </thead>
+            <tbody id="printResumenCasasTbody" class="divide-y divide-slate-300 font-semibold tabular-nums">
+              <!-- Dynamic rows -->
+            </tbody>
+            <tfoot id="printResumenCasasTfoot" class="bg-slate-100 font-extrabold text-[10.5px] tabular-nums border-t-2 border-slate-900">
+              <!-- Dynamic totals -->
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Bloque Institucional de Firmas -->
+        <div class="pt-6 grid grid-cols-2 gap-16 text-center text-xs max-w-xl mx-auto">
+          <div class="flex flex-col items-center">
+            <div class="w-48 border-b-2 border-slate-800 mb-1"></div>
+            <strong class="text-slate-900 font-extrabold text-[11px] uppercase">DIRECCIÓN TÉCNICA DE OBRAS</strong>
+            <span class="text-slate-600 text-[10px]">Inspección y Seguimiento</span>
+          </div>
+          <div class="flex flex-col items-center">
+            <div class="w-48 border-b-2 border-slate-800 mb-1"></div>
+            <strong class="text-slate-900 font-extrabold text-[11px] uppercase">SECRETARÍA DE INFRAESTRUCTURA</strong>
+            <span class="text-slate-600 text-[10px]">Municipalidad de Oncativo</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- SECCIÓN 6: HISTORIAL GENERAL DE CERTIFICADOS -->
+    <div id="section-historial" class="editor-section bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-6 hidden">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b pb-3 no-print">
+        <div>
+          <h2 class="font-heading font-bold text-slate-800 text-lg flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i> Historial General de Certificados
+          </h2>
+          <p class="text-xs text-slate-500">Registro consolidado por obra, año, etapa y número de certificado (Etapa 2 y Etapa 3 coexisten independientemente)</p>
+        </div>
+        <button onclick="guardarCertificadoEnHistorial()" class="btn-sm bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition">
+          <i class="fa-solid fa-plus mr-1"></i> Registrar Certificado Actual
+        </button>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl shadow-sm">
+        <table class="w-full text-xs text-left text-slate-700 border-collapse font-sans">
+          <thead class="bg-slate-800 text-white font-bold uppercase text-[11px] border-b border-slate-900">
+            <tr>
+              <th scope="col" class="p-3 text-center">N° CERT.</th>
+              <th scope="col" class="p-3 text-center">AÑO / ETAPA</th>
+              <th scope="col" class="p-3">FECHA REALIZACIÓN</th>
+              <th scope="col" class="p-3">OBRA / CONTRATISTA</th>
+              <th scope="col" class="p-3 text-center">% VIV. 1</th>
+              <th scope="col" class="p-3 text-center">% VIV. 2</th>
+              <th scope="col" class="p-3 text-right">TOTAL BRUTO</th>
+              <th scope="col" class="p-3 text-right text-emerald-400">LÍQUIDO A COBRAR</th>
+              <th scope="col" class="p-3 text-center">ACCIONES</th>
+            </tr>
+          </thead>
+          <tbody id="historialTbody" class="divide-y divide-slate-200 bg-white font-semibold">
+            <!-- Dynamic rows rendering in app.js -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: GESTOR DE OBRAS Y FICHAS -->
+  <div id="projectModal" class="modal-backdrop hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-heading font-bold text-slate-800 text-base flex items-center gap-2">
+          <i class="fa-solid fa-folder-open text-amber-500"></i> Obras y Fichas Registradas
+        </h3>
+        <button onclick="closeProjectManagerModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div id="projectListContainer" class="space-y-2 max-h-96 overflow-y-auto pr-1">
+        <!-- Dynamic cards -->
+      </div>
+
+      <div class="flex justify-between items-center border-t pt-4">
+        <button onclick="closeProjectManagerModal(); openNewWorkModal();" class="btn-sm bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition flex items-center gap-1.5 shadow">
+          <i class="fa-solid fa-plus-circle"></i> Nueva obra
+        </button>
+        <button onclick="closeProjectManagerModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg transition">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMACIÓN DE ELIMINACIÓN DE OBRA / FICHA -->
+  <div id="deleteProjectModal" onclick="if (event.target === this) closeDeleteProjectModal();" class="modal-backdrop hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl border border-rose-200 max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-start gap-3 border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-triangle-exclamation text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-heading font-bold text-slate-900 text-base">Eliminar obra</h3>
+            <p class="text-[11px] text-slate-500">Esta acción no se puede deshacer</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeDeleteProjectModal()" class="text-slate-400 hover:text-slate-600 p-1" title="Cerrar">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <p class="text-sm text-slate-700 font-medium leading-relaxed">
+        ¿Estás seguro de que querés eliminar esta obra? Se eliminarán sus etapas, actas y certificados.
+      </p>
+
+      <div id="deleteProjectSummaryBox" class="bg-rose-50/70 border border-rose-200 rounded-lg p-3 space-y-1 text-xs text-slate-700">
+        <div><span class="font-bold text-slate-800">Año:</span> <span id="delProjAnio">—</span></div>
+        <div><span class="font-bold text-slate-800">Viviendas:</span> <span id="delProjViviendas">—</span></div>
+        <div><span class="font-bold text-slate-800">Ficha:</span> <span id="delProjNombre">—</span></div>
+        <div><span class="font-bold text-slate-800">Etapas:</span> <span id="delProjEtapas">—</span></div>
+      </div>
+
+      <div class="flex justify-end items-center gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="btnCancelDeleteProject" onclick="closeDeleteProjectModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-4 py-2 rounded-lg transition">
+          Cancelar
+        </button>
+        <button type="button" id="btnConfirmDeleteProject" onclick="confirmDeleteProject()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition shadow inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-trash-can"></i> Sí, eliminar obra
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVA OBRA (POR AÑO, ETAPA Y TIPO) -->
+  <div id="newWorkModal" class="modal-backdrop hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-3xl w-full p-6 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-3">
+        <div>
+          <h3 class="font-heading font-bold text-slate-800 text-base flex items-center gap-2">
+            <i class="fa-solid fa-plus-circle text-amber-600"></i> Alta de Nueva Obra — Plan MUVI
+          </h3>
+          <p class="text-xs text-slate-500">Elegí año de la tanda, etapa inicial y tipo de obra. Los datos pendientes se pueden completar más adelante.</p>
+        </div>
+        <button onclick="closeNewWorkModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="newWorkForm" onsubmit="submitNewWorkModal(event)" class="space-y-4">
+        <!-- Aviso opcional si ya existen fichas del mismo año sin esta etapa -->
+        <div id="nw-existingStageNotice" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+          <div class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-layer-group text-emerald-600"></i>
+            <span id="nw-existingStageNoticeTitle">Fichas existentes de este año sin esta etapa:</span>
+          </div>
+          <p class="text-[11px] text-emerald-800">Si querés continuar una dupla o vivienda ya creada en este año (reutilizando viviendas, manzana, lote y croquis), elegila aquí en lugar de crear una ficha nueva:</p>
+          <div id="nw-existingStageList" class="flex flex-wrap gap-1.5">
+            <!-- Dynamic quick add-stage pills -->
+          </div>
+        </div>
+
+        <!-- 3 campos obligatorios -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50/70 p-4 rounded-xl border border-amber-200">
+          <div>
+            <label class="input-label font-bold text-slate-800">Año de la tanda <span class="text-rose-600">*</span></label>
+            <input type="number" id="nw-anio" required min="2020" max="2050" value="2027" oninput="updateNewWorkPreview()" class="input-field font-extrabold bg-white">
+          </div>
+          <div>
+            <label class="input-label font-bold text-slate-800">Etapa <span class="text-rose-600">*</span></label>
+            <select id="nw-etapa" required onchange="updateNewWorkPreview()" class="input-field font-extrabold bg-white">
+              <option value="etapa2">Etapa 2</option>
+              <option value="etapa3">Etapa 3</option>
+            </select>
+          </div>
+          <div>
+            <label class="input-label font-bold text-slate-800">Tipo de obra <span class="text-rose-600">*</span></label>
+            <select id="nw-tipo" required onchange="updateNewWorkPreview()" class="input-field font-extrabold bg-white">
+              <option value="dupla">Dupla de viviendas (2)</option>
+              <option value="rifa">Vivienda individual de la rifa (1)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Identificación y Contratista -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="input-label">Nombre de la Obra (opcional)</label>
+            <input type="text" id="nw-nombreObra" placeholder="Se autocompleta si lo dejás vacío" class="input-field font-semibold">
+          </div>
+          <div>
+            <label class="input-label">Contratista / Albañil de esta Etapa (opcional)</label>
+            <input type="text" id="nw-contratista" placeholder="Ej: PEREZ JUAN (puede completarse luego)" class="input-field font-semibold">
+          </div>
+        </div>
+
+        <!-- Datos Vivienda 1 y Vivienda 2 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+            <h4 class="font-bold text-xs text-slate-700 uppercase flex items-center gap-1.5">
+              <i class="fa-solid fa-house text-sky-600"></i> <span id="nw-v1Title">Vivienda 1</span>
+            </h4>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="input-label text-[11px]">N° / Nombre</label>
+                <input type="text" id="nw-v1Numero" placeholder="Ej: 13" oninput="updateNewWorkPreview()" class="input-field text-xs font-semibold">
+              </div>
+              <div>
+                <label class="input-label text-[11px]">Manzana</label>
+                <input type="text" id="nw-v1Manzana" placeholder="Ej: 192" class="input-field text-xs font-semibold">
+              </div>
+              <div>
+                <label class="input-label text-[11px]">Lote</label>
+                <input type="text" id="nw-v1Lote" placeholder="Ej: 101" class="input-field text-xs font-semibold">
+              </div>
+            </div>
+          </div>
+
+          <div id="nw-v2Box" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+            <h4 class="font-bold text-xs text-slate-700 uppercase flex items-center gap-1.5">
+              <i class="fa-solid fa-house text-sky-600"></i> Vivienda 2
+            </h4>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="input-label text-[11px]">N° / Nombre</label>
+                <input type="text" id="nw-v2Numero" placeholder="Ej: 14" oninput="updateNewWorkPreview()" class="input-field text-xs font-semibold">
+              </div>
+              <div>
+                <label class="input-label text-[11px]">Manzana</label>
+                <input type="text" id="nw-v2Manzana" placeholder="Ej: 192" class="input-field text-xs font-semibold">
+              </div>
+              <div>
+                <label class="input-label text-[11px]">Lote</label>
+                <input type="text" id="nw-v2Lote" placeholder="Ej: 102" class="input-field text-xs font-semibold">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Croquis General con Vista Previa -->
+        <div class="bg-sky-50/50 p-3.5 rounded-xl border border-sky-200 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+          <div class="flex-1 w-full space-y-1">
+            <label class="input-label font-bold text-slate-800">
+              <i class="fa-solid fa-map text-sky-600 mr-1"></i> Croquis General de la Manzana (opcional)
+            </label>
+            <input type="file" id="nw-croquisInput" accept="image/*" onchange="handleNewWorkCroquisPreview(event)" class="input-field text-xs bg-white">
+            <p class="text-[11px] text-slate-500">Se guarda en la ficha y se reutiliza en ambas etapas y en los PDFs.</p>
+          </div>
+          <div id="nw-croquisPreview" class="w-36 h-20 border border-slate-300 rounded bg-white flex items-center justify-center overflow-hidden shrink-0">
+            <span class="text-[10px] text-slate-400 italic text-center px-2">Vista previa croquis</span>
+          </div>
+        </div>
+
+        <!-- Vista Previa de Plantilla y Monto Configurado -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b pb-2">
+            <h4 id="nw-previewTitle" class="font-bold text-xs text-slate-800 uppercase flex items-center gap-1.5">
+              <i class="fa-solid fa-list-check text-emerald-600"></i> Vista previa de Plantilla — Etapa 2
+            </h4>
+            <div id="nw-budgetPreviewBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+              Presupuesto pendiente
+            </div>
+          </div>
+          <div id="nw-templatePreviewList" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-slate-700 max-h-40 overflow-y-auto pr-1">
+            <!-- Dynamic template items -->
+          </div>
+        </div>
+
+        <div class="flex justify-end items-center gap-2 border-t pt-3">
+          <button type="button" onclick="closeNewWorkModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg transition">
+            Cancelar
+          </button>
+          <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-5 py-2 rounded-lg transition shadow flex items-center gap-1.5">
+            <i class="fa-solid fa-check"></i> Guardar y Abrir Etapa
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AGREGAR LA OTRA ETAPA A UNA FICHA EXISTENTE -->
+  <div id="addStageModal" onclick="if (event.target === this) closeAddStageModal();" class="modal-backdrop hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-3">
+        <div>
+          <h3 class="font-heading font-bold text-slate-800 text-base flex items-center gap-2">
+            <i class="fa-solid fa-layer-group text-emerald-600"></i> <span id="as-modalTitle">Preparar Etapa 3 en esta Ficha</span>
+          </h3>
+          <p id="as-fichaSummary" class="text-xs text-slate-500">Reutiliza el año, las viviendas, manzana, lotes y croquis general de esta ficha.</p>
+        </div>
+        <button type="button" onclick="closeAddStageModal()" class="text-slate-400 hover:text-slate-600 p-1" title="Cerrar">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="addStageForm" onsubmit="submitAddStageModal(event)" class="space-y-4">
+        <input type="hidden" id="as-targetProjectId" value="">
+        <input type="hidden" id="as-targetStageKey" value="etapa3">
+
+        <!-- Datos que se reutilizan de la ficha -->
+        <div id="as-reusedDataCard" class="bg-sky-50/70 border border-sky-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="text-[11px] font-extrabold text-sky-900 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-link text-sky-600"></i> Datos de la ficha que se reutilizan
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+            <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+              <div class="bg-white/80 border border-sky-100 rounded-lg p-2">
+                <span class="block text-[10px] font-bold text-slate-500 uppercase">Año / Tanda</span>
+                <strong id="as-infoAnio" class="text-slate-900">—</strong>
+              </div>
+              <div class="bg-white/80 border border-sky-100 rounded-lg p-2">
+                <span class="block text-[10px] font-bold text-slate-500 uppercase">Tipo de obra</span>
+                <strong id="as-infoTipo" class="text-slate-900">—</strong>
+              </div>
+              <div class="sm:col-span-2 bg-white/80 border border-sky-100 rounded-lg p-2">
+                <span class="block text-[10px] font-bold text-slate-500 uppercase">Viviendas</span>
+                <strong id="as-infoViviendas" class="text-slate-900">—</strong>
+              </div>
+              <div class="bg-white/80 border border-sky-100 rounded-lg p-2">
+                <span class="block text-[10px] font-bold text-slate-500 uppercase">Manzana</span>
+                <strong id="as-infoManzana" class="text-slate-900">—</strong>
+              </div>
+              <div class="bg-white/80 border border-sky-100 rounded-lg p-2">
+                <span class="block text-[10px] font-bold text-slate-500 uppercase">Lotes</span>
+                <strong id="as-infoLotes" class="text-slate-900">—</strong>
+              </div>
+            </div>
+            <div id="as-croquisPreviewBox" class="bg-white border border-sky-200 rounded-lg p-2 flex flex-col items-center justify-center text-center min-h-[116px] space-y-1">
+              <span class="text-[10px] font-bold text-slate-500 uppercase">Croquis General</span>
+              <img id="as-croquisPreviewImg" src="" alt="Croquis general a reutilizar" class="hidden max-h-20 max-w-full object-contain rounded border border-slate-200">
+              <div id="as-croquisEmptyText" class="text-[11px] text-slate-400 italic py-3">Sin croquis general cargado</div>
+              <span id="as-croquisStatusNote" class="text-[10px] font-semibold text-emerald-700 hidden">Se reutilizará en esta etapa</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="as-contratista" class="input-label font-bold">Contratista / Albañil para esta etapa</label>
+            <input type="text" id="as-contratista" placeholder="Ej: apellido y nombre del albañil" class="input-field font-bold">
+            <p id="as-contratistaHelp" class="text-[11px] text-slate-500 mt-1">Precargado desde la etapa anterior. Podés dejarlo igual o cambiarlo antes de confirmar.</p>
+          </div>
+          <div>
+            <label class="input-label font-bold">Presupuesto configurado (por vivienda y total)</label>
+            <div id="as-budgetStatusBox" class="p-2.5 rounded-lg border text-xs font-bold bg-slate-50 text-slate-700 space-y-0.5">
+              --
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+          <h4 id="as-templateTitle" class="font-bold text-xs text-slate-800 uppercase">Plantilla de rubros a cargar</h4>
+          <div id="as-templateList" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[11px] text-slate-700 max-h-40 overflow-y-auto">
+            <!-- Dynamic preview -->
+          </div>
+        </div>
+
+        <div class="bg-amber-50/70 border border-amber-200 rounded-lg px-3 py-2 text-[11px] text-amber-900 flex items-start gap-2">
+          <i class="fa-solid fa-circle-info text-amber-600 mt-0.5"></i>
+          <span id="as-cleanStartNote">La nueva etapa iniciará con avances en <strong>0%</strong> desde el <strong>Acta N.º 1</strong>, sin arrastrar fechas, avances, importes certificados ni retenciones de Etapa 2. Etapa 2 se conservará completa.</span>
+        </div>
+
+        <div class="flex justify-end items-center gap-2 border-t pt-3">
+          <button type="button" id="btnCancelAddStage" onclick="closeAddStageModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg transition">
+            Cancelar
+          </button>
+          <button type="submit" id="btnConfirmAddStage" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-5 py-2 rounded-lg transition shadow flex items-center gap-1.5">
+            <i class="fa-solid fa-plus"></i> <span id="as-submitBtnLabel">Confirmar y Abrir Etapa 3</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AGREGAR AÑO DE TANDA -->
+  <div id="addYearModal" class="modal-backdrop hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <div>
+          <h3 class="font-heading font-bold text-slate-800 text-base flex items-center gap-2">
+            <i class="fa-solid fa-calendar-plus text-emerald-600"></i> Agregar año de tanda
+          </h3>
+          <p class="text-xs text-slate-500">Registrá un nuevo año para habilitar la carga de Etapa 2 y Etapa 3.</p>
+        </div>
+        <button type="button" onclick="closeAddYearModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="addYearForm" onsubmit="submitAddYearModal(event)" class="space-y-4">
+        <div>
+          <label for="ay-anio" class="input-label font-bold text-slate-800">Año de la nueva tanda <span class="text-rose-600">*</span></label>
+          <input type="number" id="ay-anio" required min="2020" max="2050" step="1" placeholder="Ej: 2027 o 2028" class="input-field font-extrabold text-base bg-white">
+          <p id="ay-errorMsg" class="hidden text-xs text-rose-600 font-semibold mt-1"></p>
+          <p class="text-[11px] text-slate-500 mt-1">Se seleccionará automáticamente y quedará disponible incluso sin obras ni montos cargados.</p>
+        </div>
+
+        <div class="flex justify-end items-center gap-2 border-t pt-3">
+          <button type="button" onclick="closeAddYearModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg transition">
+            Cancelar
+          </button>
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition shadow flex items-center gap-1.5">
+            <i class="fa-solid fa-check"></i> Guardar año
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INICIALIZAR / IMPORTAR RESPALDO JSON A LA BASE EN LA NUBE (SOLO ADMIN) -->
+  <div id="cloudInitImportModal" onclick="if (event.target === this) window.certifObraCloud && window.certifObraCloud.closeImportModal();" class="modal-backdrop hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[72] flex items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-4xl w-full p-6 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-start gap-3 border-b pb-3">
+        <div>
+          <h3 class="font-heading font-bold text-slate-900 text-base flex items-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-up text-sky-600"></i> Inicializar base en la nube desde respaldo JSON
+          </h3>
+          <p class="text-xs text-slate-500">Validá el respaldo local y revisá el resumen antes de guardar en Supabase.</p>
+        </div>
+        <button type="button" onclick="window.certifObraCloud && window.certifObraCloud.closeImportModal()" class="text-slate-400 hover:text-slate-600 p-1" title="Cerrar">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Destino explícito -->
+      <div class="bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-2.5 text-xs text-sky-950 flex items-center gap-2">
+        <i class="fa-solid fa-database text-sky-600"></i>
+        <span><strong>Destino:</strong> <span id="cloudImportDestinationText">Base en la nube CertifObra-PlanMUVI (Supabase)</span></span>
+      </div>
+
+      <!-- Estado actual en la nube: vacío vs ya con datos -->
+      <div id="cloudImportEmptyStatus" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 text-xs text-emerald-900 flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-600"></i>
+        <span>La base en la nube está vacía y lista para recibir la carga inicial.</span>
+      </div>
+
+      <div id="cloudImportExistingWarning" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3.5 space-y-2 text-xs text-amber-950">
+        <div class="flex items-start gap-2">
+          <i class="fa-solid fa-triangle-exclamation text-amber-600 text-base mt-0.5"></i>
+          <div>
+            <strong class="block font-bold">Atención: este espacio en la nube ya tiene datos cargados</strong>
+            <p id="cloudImportExistingText" class="text-amber-900 mt-0.5"></p>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 font-bold text-amber-950 bg-white/80 border border-amber-200 rounded-lg px-3 py-2 cursor-pointer">
+          <input type="checkbox" id="cloudImportConfirmReplaceChk" onchange="window.certifObraCloud && window.certifObraCloud.updateImportConfirmBtn()" class="w-4 h-4 accent-amber-600">
+          <span>Confirmo que revisé el respaldo y deseo reemplazar los datos actuales en la nube.</span>
+        </label>
+      </div>
+
+      <!-- Selector de archivo JSON -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+        <label for="cloudImportFileInput" class="block text-xs font-bold text-slate-800">1. Seleccioná tu archivo de respaldo JSON (.json)</label>
+        <input type="file" id="cloudImportFileInput" accept=".json,application/json" onchange="window.certifObraCloud && window.certifObraCloud.handleImportFileSelected(event)" class="input-field bg-white text-xs font-semibold">
+        <p class="text-[11px] text-slate-500">Se conservan fichas, etapas, avances, fechas, numeración, importes, años (incluida la Casa Rifa sin año asignado si figura así) y todos los croquis por ficha, etapa y acta.</p>
+      </div>
+
+      <!-- Errores / Éxito -->
+      <div id="cloudImportErrorBox" class="hidden bg-rose-50 border border-rose-300 text-rose-900 text-xs font-semibold rounded-xl p-3.5"></div>
+      <div id="cloudImportSuccessBox" class="hidden bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-semibold rounded-xl p-3.5"></div>
+
+      <!-- Vista previa del respaldo validado -->
+      <div id="cloudImportPreviewBox" class="hidden space-y-3">
+        <div class="text-xs font-bold text-slate-800">2. Resumen detectado en el respaldo (verificá antes de confirmar)</div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <span class="block text-[10px] font-bold text-slate-500 uppercase">Fichas</span>
+            <strong id="cloudImpSumFichas" class="text-slate-900 text-sm">0</strong>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <span class="block text-[10px] font-bold text-slate-500 uppercase">Etapas</span>
+            <strong id="cloudImpSumEtapas" class="text-slate-900 text-sm">—</strong>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <span class="block text-[10px] font-bold text-slate-500 uppercase">Certificados</span>
+            <strong id="cloudImpSumCerts" class="text-slate-900 text-sm">0</strong>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <span class="block text-[10px] font-bold text-slate-500 uppercase">Croquis</span>
+            <strong id="cloudImpSumCroquis" class="text-slate-900 text-sm">0</strong>
+          </div>
+          <div class="col-span-2 sm:col-span-1 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <span class="block text-[10px] font-bold text-slate-500 uppercase">Años</span>
+            <strong id="cloudImpSumAnios" class="text-slate-900 text-xs">—</strong>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-56 overflow-y-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-800 text-white text-[10px] uppercase font-bold sticky top-0">
+              <tr>
+                <th class="p-2">Año</th>
+                <th class="p-2">Ficha / Viviendas</th>
+                <th class="p-2 text-center">Etapas</th>
+                <th class="p-2 text-center">Certificados</th>
+                <th class="p-2 text-center">Croquis</th>
+              </tr>
+            </thead>
+            <tbody id="cloudImpPreviewTbody" class="bg-white divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Barra de progreso de subida -->
+      <div id="cloudImportProgressBox" class="hidden bg-sky-50 border border-sky-200 rounded-xl p-3.5 space-y-2">
+        <div class="flex justify-between items-center text-xs font-bold text-sky-950">
+          <span id="cloudImportProgressText">Subiendo a Supabase…</span>
+        </div>
+        <div class="w-full h-2.5 bg-sky-200 rounded-full overflow-hidden">
+          <div id="cloudImportProgressBar" class="h-full bg-sky-600 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-end items-center gap-2 border-t pt-3">
+        <button type="button" id="btnCancelCloudJsonImport" onclick="window.certifObraCloud && window.certifObraCloud.closeImportModal()" class="bg-slate-200 hover:bg-slate-300 disabled:opacity-50 text-slate-700 text-xs font-bold px-4 py-2 rounded-lg transition">
+          Cerrar
+        </button>
+        <button type="button" id="btnConfirmCloudJsonImport" disabled onclick="window.certifObraCloud && window.certifObraCloud.confirmCloudJsonImport()" class="bg-sky-600 hover:bg-sky-700 disabled:opacity-45 disabled:pointer-events-none text-white text-xs font-extrabold px-5 py-2 rounded-lg transition shadow inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-cloud-arrow-up"></i> <span id="cloudImportConfirmBtnLabel">Confirmar y guardar en Supabase</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY DE AUTENTICACIÓN PRIVADA (SUPABASE AUTH) -->
+  <div id="cloudAuthOverlay" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[80] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="bg-slate-900 text-white p-5 flex items-center gap-3">
+        <div class="bg-white/95 rounded-lg p-1.5 shrink-0 shadow-sm">
+          <img src="./logo_oncativo.png" class="logo-oncativo-img h-9 w-auto object-contain" alt="Municipalidad de Oncativo" />
+        </div>
+        <div>
+          <h2 class="font-heading font-bold text-base leading-tight">Certificados PLAN MUVI</h2>
+          <p class="text-[11px] text-amber-300 leading-tight">Municipalidad de Oncativo · Acceso Privado en la Nube</p>
+        </div>
+      </div>
+
+      <!-- Estado verificando sesión -->
+      <div id="cloudAuthLoading" class="p-8 text-center space-y-3">
+        <i class="fa-solid fa-circle-notch fa-spin text-2xl text-amber-600"></i>
+        <p class="text-xs font-semibold text-slate-600">Verificando sesión y conexión con la nube…</p>
+      </div>
+
+      <!-- Formulario de ingreso / primer ingreso -->
+      <div id="cloudAuthFormContainer" class="hidden p-6 space-y-4">
+        <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="cloudTabLogin" onclick="window.certifObraCloud.switchAuthTab('login')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-slate-900 text-white shadow transition">
+            Iniciar sesión
+          </button>
+          <button type="button" id="cloudTabSignup" onclick="window.certifObraCloud.switchAuthTab('signup')" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-600 hover:bg-slate-200/70 transition">
+            Primer ingreso
+          </button>
+        </div>
+
+        <p id="cloudAuthHelperText" class="text-xs text-slate-600 leading-relaxed">
+          Ingresá con tu correo autorizado y contraseña para sincronizar tus obras en cualquier computadora.
+        </p>
+
+        <div id="cloudAuthMessage" class="hidden"></div>
+
+        <form onsubmit="window.certifObraCloud.submitAuth(event)" class="space-y-3">
+          <input type="hidden" id="cloudAuthMode" value="login">
+          <div>
+            <label for="cloudAuthEmail" class="input-label font-bold">Correo electrónico autorizado</label>
+            <input type="email" id="cloudAuthEmail" required autocomplete="email" placeholder="usuario@ejemplo.com" class="input-field bg-white font-semibold">
+          </div>
+          <div>
+            <label for="cloudAuthPassword" class="input-label font-bold">Contraseña</label>
+            <input type="password" id="cloudAuthPassword" required autocomplete="current-password" minlength="6" placeholder="••••••••" class="input-field bg-white font-semibold">
+          </div>
+          <div id="cloudAuthConfirmWrap" class="hidden">
+            <label for="cloudAuthPasswordConfirm" class="input-label font-bold">Repetir contraseña</label>
+            <input type="password" id="cloudAuthPasswordConfirm" autocomplete="new-password" minlength="6" placeholder="••••••••" class="input-field bg-white font-semibold">
+          </div>
+          <button type="submit" id="cloudAuthSubmitBtn" class="w-full bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-sm font-extrabold py-2.5 px-4 rounded-xl transition shadow flex items-center justify-center gap-2">
+            <i class="fa-solid fa-lock-open"></i> <span id="cloudAuthSubmitLabel">Ingresar a CertifObra</span>
+          </button>
+        </form>
+
+        <div class="flex justify-between items-center pt-1 text-xs">
+          <button type="button" id="cloudAuthForgotBtn" onclick="window.certifObraCloud.forgotPassword()" class="text-sky-700 hover:underline font-semibold">
+            Olvidé mi contraseña
+          </button>
+          <span class="text-[11px] text-slate-400"><i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i>Protegido con RLS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFLICTO DE VERSIÓN EN LA NUBE -->
+  <div id="cloudConflictModal" class="modal-backdrop hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[75] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl shadow-2xl border border-amber-300 max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center gap-2.5 border-b pb-3">
+        <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 class="font-heading font-bold text-slate-900 text-base">Cambios recientes en otra computadora</h3>
+          <p class="text-[11px] text-slate-500">Evitamos sobrescribir automáticamente para proteger tus datos</p>
+        </div>
+      </div>
+      <p id="cloudConflictDetail" class="text-xs text-slate-700 leading-relaxed"></p>
+      <div class="flex flex-col sm:flex-row justify-end gap-2 pt-2 border-t">
+        <button type="button" onclick="window.certifObraCloud.resolveConflictOverwriteCloud()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-lg transition">
+          Conservar mis cambios
+        </button>
+        <button type="button" onclick="window.certifObraCloud.resolveConflictUseCloud()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold px-4 py-2 rounded-lg transition shadow">
+          Recargar versión de la nube
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EQUIPO / USUARIOS AUTORIZADOS (SOLO ADMIN) -->
+  <div id="cloudTeamModal" onclick="if (event.target === this) window.certifObraCloud.closeTeamModal();" class="modal-backdrop hidden fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-[70] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <div>
+          <h3 class="font-heading font-bold text-slate-900 text-base flex items-center gap-2">
+            <i class="fa-solid fa-users-gear text-amber-600"></i> Equipo autorizado — CertifObra
+          </h3>
+          <p class="text-xs text-slate-500">Solo los correos activos de esta lista pueden leer o editar obras en la nube.</p>
+        </div>
+        <button type="button" onclick="window.certifObraCloud.closeTeamModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form onsubmit="window.certifObraCloud.addTeamMember(event)" class="flex flex-col sm:flex-row gap-2">
+        <input type="email" id="cloudNewTeamEmail" required placeholder="nuevo.usuario@gmail.com" class="input-field bg-white text-xs font-semibold flex-1">
+        <select id="cloudNewTeamRole" class="input-field bg-white text-xs font-bold sm:w-32">
+          <option value="editor">Editor</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button type="submit" class="btn-sm bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition shadow whitespace-nowrap">
+          <i class="fa-solid fa-user-plus mr-1"></i> Autorizar
+        </button>
+      </form>
+
+      <div id="cloudTeamList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+
+      <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+        Después de autorizar un correo nuevo, esa persona puede entrar a la app y crear su propia contraseña desde la pestaña <strong>Primer ingreso</strong>.
+      </p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="./logo.js"></script>
+  <script src="./supabase_cloud.js?v=20261222b"></script>
+  <script src="./app.js?v=20261222b"></script>
+</body>
+</html>
