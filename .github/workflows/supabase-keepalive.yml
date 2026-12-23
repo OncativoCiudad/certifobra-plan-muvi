@@ -1,0 +1,24 @@
+name: Mantener activa base CertifObra (Supabase)
+
+on:
+  schedule:
+    # Todos los días a las 09:17 hora Argentina (12:17 UTC)
+    - cron: '17 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar health_ping en Supabase CertifObra-PlanMUVI
+        run: |
+          RESPONSE=$(curl --fail --silent --show-error -X POST \
+            "https://hpparxakgsovusdzhufs.supabase.co/rest/v1/rpc/health_ping" \
+            -H "apikey: sb_publishable_XESyDLCn6wegBRjRS_tjSg_R2N1DMjt" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+          echo "Respuesta Supabase: $RESPONSE"
+          echo "$RESPONSE" | grep -q '"ok"[[:space:]]*:[[:space:]]*true'
